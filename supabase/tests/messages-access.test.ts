@@ -34,7 +34,7 @@ describe.each([
     for (const file of MIGRATIONS) await runInSqlEditor(file);
     const [{ rows }] = await runInSqlEditor(readFile("check-access.sql"));
     const access = rows.map((row) => `${row.name}: ${String(row.access).split(":")[0]}`);
-    expect(access).toHaveLength(91);
+    expect(access).toHaveLength(94);
     expect(access.filter((line) => !line.endsWith(" PROTECTED"))).toEqual(["channel_secrets: SEALED"]);
   });
 
@@ -128,8 +128,12 @@ describe.each([
     expect(await asB(`select owner_id from ${table}`)).toEqual([{ owner_id: agentB }]);
     await asB(`update ${table} set owner_id = $1`, [agentB]);
     await expect(asB(`update ${table} set owner_id = $1`, [agentA])).rejects.toThrow(/row-level security|foreign key/);
+    // Leave out generated columns so this exercises the ownership rule itself.
+    const [{ fields }] = await admin(`select string_agg(quote_ident(attname), ', ') as fields from pg_attribute
+      where attrelid = $1::regclass and attnum > 0 and not attisdropped and attgenerated = ''`, [table]);
     await expect(
-      asB(`insert into ${table} select (jsonb_populate_record(own, $1)).* from ${table} own`, [
+      asB(`insert into ${table} (${fields}) select ${fields} from
+        (select (jsonb_populate_record(own, $1)).* from ${table} own) proposed`, [
         { id: randomUUID(), owner_id: agentA, webhook_id: randomUUID(), external_id: "other", contact_phone: "+911" }
       ])
     ).rejects.toThrow("row-level security");

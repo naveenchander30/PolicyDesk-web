@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NEWEST_TABLE } from "@/lib/database-state.server";
+import { NEWEST_COLUMN } from "@/lib/database-state.server";
 
 let missing: string[];
 let code: string;
@@ -34,7 +34,7 @@ const open = async () => {
 
 describe("a database that does not fit", () => {
   it("says that the tables are missing and how to make them", async () => {
-    missing = ["notification_devices", "clients"];
+    missing = ["channel_connections", "clients"];
     await open();
     expect(screen.getByRole("heading")).toHaveTextContent("The database has no tables yet");
     expect(screen.getByText("npm run setup")).toBeInTheDocument();
@@ -42,14 +42,14 @@ describe("a database that does not fit", () => {
   });
 
   it("says that it is older than the app, and that nothing is lost", async () => {
-    [missing, code] = [["notification_devices"], "42P01"];
+    [missing, code] = [["channel_connections"], "42703"];
     await open();
     expect(screen.getByRole("heading")).toHaveTextContent("older than this PolicyDesk");
     expect(screen.getByRole("alert")).toHaveTextContent("Your records are safe.");
   });
 
   it("asks once and then no more, and leaves other trouble to the pages", async () => {
-    [missing, code] = [["notification_devices"], "57014"];
+    [missing, code] = [["channel_connections"], "57014"];
     await open();
     expect(screen.getByText("The page")).toBeInTheDocument();
     missing = [];
@@ -59,10 +59,10 @@ describe("a database that does not fit", () => {
     expect(asked).toEqual([]);
   });
 
-  it("looks for a table of the newest migration that makes one", () => {
+  it("checks the column added by the newest migration", () => {
     const folder = `${process.cwd()}/../../supabase/migrations`;
     const files = readdirSync(folder).sort().map((file) => readFileSync(`${folder}/${file}`, "utf8"));
-    const newest = files.findLast((sql) => sql.includes("create table if not exists public."));
-    expect(newest).toContain(`create table if not exists public.${NEWEST_TABLE} (`);
+    const newest = files.at(-1);
+    expect(newest).toContain(`alter table public.channel_connections add column if not exists ${NEWEST_COLUMN} `);
   });
 });

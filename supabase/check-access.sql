@@ -144,7 +144,10 @@ expected_functions (migration, name, takes, owner_expected, anon_expected, users
     ('015', 'forget_device', 'text uuid', true, true, false),
     ('017', 'search_payments', 'text text date uuid', false, false, true),
     ('017', 'service_type_for', 'text', false, false, true),
-    ('017', 'company_for', 'text', false, false, true)
+    ('017', 'company_for', 'text', false, false, true),
+    ('018', 'scheduled_reminders', 'text uuid uuid', true, true, false),
+    ('018', 'start_scheduled_reminder', 'text jsonb uuid text text jsonb', true, true, false),
+    ('018', 'finish_scheduled_reminder', 'text uuid uuid text text text', true, true, false)
 ),
 functions as (
   select

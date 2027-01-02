@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-/** Made by the newest file in supabase/migrations. A database without it is older than this app. */
-export const NEWEST_TABLE = "notification_devices";
+/** The newest migration extends an existing table. Check the column as well. */
+export const NEWEST_COLUMN = "automatic_reminders";
 
 export type DatabaseState = "ready" | "missing" | "old";
 
@@ -11,13 +11,13 @@ let isReady = false;
 /** Whether the tables are there that this version needs. Any other trouble is left to the pages, which explain it. */
 export async function databaseState(supabase: SupabaseClient): Promise<DatabaseState> {
   if (isReady) return "ready";
-  const isMissing = async (table: string) => {
-    const { error } = await supabase.from(table).select("id").limit(1);
+  const isMissing = async (table: string, field = "id") => {
+    const { error } = await supabase.from(table).select(field).limit(1);
     if (!error) return false;
     // The data API does not know the table, or Postgres does not.
-    return ["PGRST205", "42P01"].includes(error.code) ? true : null;
+    return ["PGRST204", "PGRST205", "42P01", "42703"].includes(error.code) ? true : null;
   };
-  const isOld = await isMissing(NEWEST_TABLE);
+  const isOld = await isMissing("channel_connections", NEWEST_COLUMN);
   if (isOld) return (await isMissing("clients")) ? "missing" : "old";
   isReady = isOld === false;
   return "ready";
