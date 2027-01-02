@@ -49,7 +49,8 @@ export function renewalOf(old: Policy): PolicyInput {
     policy_number: null,
     signed_on: null,
     starts_on: startsOn,
-    expires_on: startsOn ? anniversary(startsOn) : null,
+    // From the old expiry, so that the day stays the same year after year.
+    expires_on: old.expires_on ? anniversary(old.expires_on) : null,
     premium_amount: old.premium_amount,
     frequency: old.frequency,
     due_date: startsOn,

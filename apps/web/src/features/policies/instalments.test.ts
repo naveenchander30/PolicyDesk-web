@@ -114,7 +114,7 @@ describe("renewals", () => {
     expect(await closeRenewal(app.session, { ...open, expires_on: "2027-01-30" }, true)).toBe(false);
 
     const next = renewalOf(old);
-    expect(next).toMatchObject({ starts_on: "2027-02-01", due_date: "2027-02-01", expires_on: "2028-02-01", policy_number: null, renews_policy_id: old.id });
+    expect(next).toMatchObject({ starts_on: "2027-02-01", due_date: "2027-02-01", expires_on: "2028-01-31", policy_number: null, renews_policy_id: old.id });
     await add(next);
     expect(await fetchOpenRenewals(app.session, { today: TODAY })).toEqual([]);
   });
