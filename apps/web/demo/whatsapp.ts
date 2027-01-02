@@ -34,7 +34,7 @@ const TEMPLATES = [
   template(
     "payment_reminder_detail",
     "UTILITY",
-    "Hello {{1}}, this is a reminder about your insurance payment. {{2}}. If you have already paid, please tell me."
+    "Hello {{1}}, this is a reminder about your payment. {{2}}. If you have already paid, please tell me."
   ),
   template("document_request", "UTILITY", "Hello {{1}}, please send me your {{2}} for your policy. Thank you."),
   template("festival_offer", "MARKETING", "Hello {{1}}, here is our festival offer."),

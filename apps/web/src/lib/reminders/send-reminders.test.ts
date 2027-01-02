@@ -2,7 +2,9 @@
 import { AuthRetryableFetchError } from "@supabase/supabase-js";
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/reminders/send/route";
-import { POST as connect } from "@/app/api/settings/whatsapp/route";
+import { sendScheduledReminders } from "./scheduled";
+import { createVisitorSupabaseClient } from "@/lib/supabase/visitor";
+import { PATCH as enable, POST as connect } from "@/app/api/settings/whatsapp/route";
 import { addDays, dayInIndia, formatDate } from "@policydesk/shared/dates";
 import { ask, connectionForm, startChatApp } from "@/test/chat-app";
 
@@ -328,6 +330,63 @@ describe("sending reminders", () => {
     breakDatabase("GET", "payments");
 
     expect(await press("ravi")).toEqual({ error: "Nothing was sent. The database is down." });
+    expect(reached).toEqual([]);
+  });
+});
+
+describe("automatic reminders", () => {
+  const toggle = (automatic: boolean) => enable(ask("PATCH", { seen: connectionForm.numberId, automatic }));
+  const run = () => sendScheduledReminders(createVisitorSupabaseClient());
+
+  it("sends once, ten days ahead, for the remaining balance only, without an agent session", async () => {
+    vi.useRealTimers();
+    await app.asA("update payments set due_date = india_today() + 10, amount_paid = 500 where id = $1", await payments("ravi"));
+    await app.asA("update payments set due_date = india_today() + 9 where id = $1", await payments("meena"));
+    await app.asA("update payments set due_date = india_today() + 11 where id = $1", [(await payments("asha"))[0]]);
+    await run();
+    expect(reached).toEqual([]);
+    expect((await toggle(true)).status).toBe(204);
+    expect(await app.publicKey("select * from scheduled_reminders('wrong')")).toEqual([]);
+    await Promise.all([run(), run()]);
+    await run();
+    expect(reached).toEqual([{
+      to: "+919845012345", logged: ["pending"],
+      values: ["Ravi", `Motor policy LIC-22: ₹11,500 due ${formatDate(addDays(dayInIndia(), 10))}`]
+    }]);
+    expect(await logs()).toMatchObject([{ status: "sent" }]);
+    expect(await app.asA("select status from messages")).toEqual([{ status: "sent" }]);
+  });
+
+  it("reminds about a one-off service without calling it a policy", async () => {
+    vi.useRealTimers();
+    await app.asA(`insert into policies(client_id,insurance_type_id,premium_amount,due_date,billing_mode,frequency,auto_instalments)
+      values ($1,service_type_for('Visa'),1250.50,india_today()+10,'once','single',true)`, [ids.ravi]);
+    expect((await toggle(true)).status).toBe(204);
+    await run();
+    expect(reached).toHaveLength(1);
+    expect(reached[0].values).toEqual(["Ravi", `Visa: ₹1,250.50 due ${formatDate(addDays(dayInIndia(), 10))}`]);
+  });
+
+  it("checks permission, payment, status and the switch at send time", async () => {
+    vi.useRealTimers();
+    await app.asA("update payments set due_date = india_today() + 10");
+    await app.asA("update policies set status = 'inactive' where client_id = $1", [ids.ravi]);
+    await app.asA("update payments set status = 'paid', paid_on = india_today(), amount_paid = amount_due where id = $1", await payments("meena"));
+    expect((await toggle(true)).status).toBe(204);
+    const normal = app.whatsApp!;
+    app.whatsApp = async (request) => {
+      if (request.url.includes("message_templates")) {
+        await app.asA("insert into message_permissions(client_id, allowed, source) values ($1,false,'phone_call')", [ids.asha]);
+      }
+      return normal(request);
+    };
+    await run();
+    expect(app.asked.some((path) => path.includes("message_templates"))).toBe(true);
+    expect(reached).toEqual([]);
+    expect(await logs()).toEqual([]);
+    expect((await toggle(false)).status).toBe(204);
+    await app.asA("update policies set status='active'");
+    await run();
     expect(reached).toEqual([]);
   });
 });

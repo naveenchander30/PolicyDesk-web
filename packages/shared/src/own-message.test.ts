@@ -13,7 +13,7 @@ it("mentions what is still owed, oldest first", () => {
   ]);
   expect(payments.map(({ id }) => id)).toEqual(["part", "later", "no-date"]);
   expect(ownMessageText(" Asha\nRao ", payments)).toBe(
-    "Hello Asha Rao, this is a reminder about your insurance payment. Motor policy POL-1: ₹10,000 due 10 Dec 2026; " +
+    "Hello Asha Rao, this is a reminder about your payment. Motor policy POL-1: ₹10,000 due 10 Dec 2026; " +
       "Motor policy POL-1: ₹12,000 due 10 Jan 2027; Motor policy POL-1: ₹12,000. If you have already paid, please tell me."
   );
 });

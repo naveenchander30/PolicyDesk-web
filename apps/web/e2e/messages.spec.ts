@@ -58,6 +58,16 @@ test("a number is connected in Settings, and the secrets are never shown again",
 
   await page.reload();
   await expect(page.getByLabel("Access token")).toHaveValue("");
+  const automatic = page.getByRole("checkbox", { name: "Send WhatsApp reminders 10 days before payment" });
+  await expect(automatic).not.toBeChecked();
+  await automatic.click();
+  await expect(automatic).toBeChecked();
+  await page.reload();
+  await expect(automatic).toBeChecked();
+  await automatic.click();
+  await expect(automatic).not.toBeChecked();
+  await page.reload();
+  await expect(automatic).not.toBeChecked();
   const html = await page.content();
   expect(html).not.toContain(DEMO.accessToken);
   expect(html).not.toContain(DEMO.appSecret);
@@ -180,7 +190,7 @@ test("a reminder goes out from the page that Today links to, once the permission
   await expect(card.getByText("Sent 1 reminder.")).toBeVisible();
   await expect(card.getByText("Nobody needs a reminder right now.")).toBeVisible();
   await phones.goto(WHATSAPP_URL);
-  await expect(phones.getByText(`Hello ${CLIENT.name}, this is a reminder about your insurance payment.`)).toBeVisible();
+  await expect(phones.getByText(`Hello ${CLIENT.name}, this is a reminder about your payment.`)).toBeVisible();
   await page.bringToFront();
 });
 

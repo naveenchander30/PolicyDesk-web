@@ -96,7 +96,8 @@ describe("planReminders", () => {
     ["overdue", { due_date: "2026-12-21" }, true],
     ["due today", { due_date: "2026-12-22" }, true],
     ["due in 7 days", { due_date: "2026-12-29" }, true],
-    ["due in 8 days", { due_date: "2026-12-30" }, false],
+    ["due in 10 days", { due_date: "2027-01-01" }, true],
+    ["due in 11 days", { due_date: "2027-01-02" }, false],
     ["already paid", { status: "paid", amount_paid: 12000 }, false],
     ["paid in full but not marked", { amount_paid: 12000 }, false],
     ["without an amount", { amount_due: null }, false],
@@ -105,11 +106,11 @@ describe("planReminders", () => {
     expect(planReminders([payment(facts)], NOW).due).toHaveLength(isDue ? 1 : 0);
   });
 
-  it("counts the 7 days from the date in India", () => {
-    const inEightDays = [payment({ due_date: "2026-12-30" })];
+  it("counts the 10 days from the date in India", () => {
+    const inElevenDays = [payment({ due_date: "2027-01-02" })];
 
-    expect(planReminders(inEightDays, new Date("2026-12-22T18:29:00Z")).due).toHaveLength(0);
-    expect(planReminders(inEightDays, new Date("2026-12-22T18:30:00Z")).due).toHaveLength(1);
+    expect(planReminders(inElevenDays, new Date("2026-12-22T18:29:00Z")).due).toHaveLength(0);
+    expect(planReminders(inElevenDays, new Date("2026-12-22T18:30:00Z")).due).toHaveLength(1);
   });
 
   it("puts all payments of a client in one message, oldest first", () => {

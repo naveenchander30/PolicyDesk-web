@@ -15,6 +15,7 @@ export type Connection = {
   last_event_at: string | null;
   problem: string | null;
   problem_at: string | null;
+  automatic_reminders?: boolean;
 };
 
 /** What is needed to talk to Meta. Stays on the server. */
@@ -31,7 +32,7 @@ export async function fetchConnection(supabase: SupabaseClient): Promise<Connect
     .from("channel_connections")
     .select(
       "id, external_id, account_id, webhook_id, display_name, display_address, quality, checked_at, " +
-        "webhook_confirmed_at, last_event_at, problem, problem_at"
+        "webhook_confirmed_at, last_event_at, problem, problem_at, automatic_reminders"
     )
     .eq("channel", "whatsapp")
     .maybeSingle();

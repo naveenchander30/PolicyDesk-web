@@ -47,10 +47,10 @@ describe("telling clients", () => {
       ["f", "meena", "Meena", "1", "Rao", 1200.5], ["ravi", "ravi", "Ravi", "98765 43210", null, 1200]
     ]);
     expect(dueMessage(groups[0])).toBe(
-      "Hello Meena, these insurance payments are due:\n- Asha Rao, Motor M-1: ₹1,200, due 30 Dec 2026\n- Bela, Motor M-1: ₹0.50, due 30 Dec 2026\nIf you have already paid, please tell me."
+      "Hello Meena, these payments are due:\n- Asha Rao, Motor M-1: ₹1,200, due 30 Dec 2026\n- Bela, Motor M-1: ₹0.50, due 30 Dec 2026\nIf you have already paid, please tell me."
     );
     expect(dueMessage(groups[1])).toBe(
-      "Hello Ravi, this insurance payment is due:\n- Motor M-1: ₹1,200, due 30 Dec 2026\nIf you have already paid, please tell me."
+      "Hello Ravi, this payment is due:\n- Motor M-1: ₹1,200, due 30 Dec 2026\nIf you have already paid, please tell me."
     );
   });
   it("writes to the clients themselves while a family has no contact", () => {

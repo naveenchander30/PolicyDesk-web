@@ -1,4 +1,5 @@
 import { createVisitorSupabaseClient } from "@/lib/supabase/visitor";
+import { sendScheduledReminders } from "@/lib/reminders/scheduled";
 import { hasServerSecret } from "@/lib/whatsapp/secrets";
 import { tellAboutPayments } from "./notify";
 
@@ -13,8 +14,17 @@ export function isDaytime(now: Date): boolean {
 /** Looks every ten minutes. The database says who was told today already, so a restart repeats nothing. */
 export function startMorningNotices() {
   if (!hasServerSecret()) return;
+  let running = false;
   const look = async () => {
-    if (!isDaytime(new Date())) return;
+    if (running || !isDaytime(new Date())) return;
+    running = true;
+    try {
+      await sendScheduledReminders(createVisitorSupabaseClient());
+    } catch (error) {
+      console.error("Could not check automatic reminders:", (error as { code?: string }).code ?? "");
+    } finally {
+      running = false;
+    }
     try {
       await tellAboutPayments(createVisitorSupabaseClient());
     } catch (error) {

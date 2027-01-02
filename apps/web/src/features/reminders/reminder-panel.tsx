@@ -75,7 +75,7 @@ export function ReminderPanel({ due, needPermission, others, loadError, isConnec
       <div className="page-header">
         <h1 id="reminder-heading">Payment reminders</h1>
         <p>
-          One WhatsApp message per client with a payment that is overdue or due in the next 7 days.
+          One WhatsApp message per client with a payment that is overdue or due in the next 10 days.
           Clients reminded in the last 3 days are left out.
         </p>
       </div>

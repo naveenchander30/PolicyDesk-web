@@ -54,7 +54,7 @@ export const TEXTS = {
       other: "Another way",
       client_message: "In a WhatsApp message"
     },
-    reminderTemplate: "Hello {{1}}, this is a reminder about your insurance payment. {{2}}. If you have already paid, please tell me."
+    reminderTemplate: "Hello {{1}}, this is a reminder about your payment. {{2}}. If you have already paid, please tell me."
   },
   google: {
     noAccess: "This Google account may not use PolicyDesk. Choose another one, or ask the person who set PolicyDesk up.",
@@ -168,8 +168,8 @@ export const TEXTS = {
     total: "Together {amount} in {count} payments",
     totalOne: "Together {amount} in 1 payment",
     part: "Part {part} of {parts}",
-    hello: "Hello {name}, these insurance payments are due:",
-    helloOne: "Hello {name}, this insurance payment is due:",
+    hello: "Hello {name}, these payments are due:",
+    helloOne: "Hello {name}, this payment is due:",
     item: "- {policy}: {amount}, due {day}",
     itemFor: "- {name}, {policy}: {amount}, due {day}",
     thanks: "If you have already paid, please tell me."

@@ -376,7 +376,7 @@ describe("replying", () => {
     expect((await reply(talk, content)).body.error).toMatch(/not recorded that this client agreed/);
     await allow();
     expect((await reply(talk, content)).body).toEqual({ status: "sent" });
-    const body = "Hello Asha, this is a reminder about your insurance payment. Motor policy: ₹12,000. If you have already paid, please tell me.";
+    const body = "Hello Asha, this is a reminder about your payment. Motor policy: ₹12,000. If you have already paid, please tell me.";
     expect(app.standIn.sent[0].text).toBe(body);
     expect((await messages())[1]).toMatchObject({ kind: "template", template_name: "payment_reminder_detail", body });
   });

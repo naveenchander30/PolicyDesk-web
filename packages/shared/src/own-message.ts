@@ -17,13 +17,13 @@ type PaymentRow = {
 
 /** The payments of one policy that are still open, oldest first. */
 export function paymentsToMention(
-  policy: { policy_number?: string | null; insurance_types: { name: string } },
+  policy: { billing_mode?: string | null; policy_number?: string | null; insurance_types: { name: string } },
   payments: PaymentRow[]
 ): PaymentToMention[] {
   return payments
     .map((payment) => ({
       id: payment.id,
-      label: oneLine(`${policy.insurance_types.name} policy ${policy.policy_number ?? ""}`),
+      label: oneLine(`${policy.insurance_types.name}${policy.billing_mode === "once" ? "" : " policy"} ${policy.policy_number ?? ""}`),
       owed: amountOwed(payment),
       due_date: payment.due_date
     }))
@@ -60,7 +60,7 @@ export function listPayments(payments: PaymentToMention[]): string {
 export function ownMessageText(clientName: string, payments: PaymentToMention[]): string {
   const greeting = `Hello ${oneLine(clientName)},`;
   if (payments.length === 0) return `${greeting} `;
-  return `${greeting} this is a reminder about your insurance payment. ${listPayments(payments)}. If you have already paid, please tell me.`;
+  return `${greeting} this is a reminder about your payment. ${listPayments(payments)}. If you have already paid, please tell me.`;
 }
 
 /** Opens the agent's own WhatsApp with the text filled in. Nothing is sent until the agent presses send there. */

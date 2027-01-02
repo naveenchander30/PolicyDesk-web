@@ -16,7 +16,7 @@ export type WhatsAppSettingsProps = {
 };
 
 export function WhatsAppSettings({ connection, webhook, notPossible, isDemo }: WhatsAppSettingsProps) {
-  const { save, test, disconnect, busy, lastWork, error, check } = useWhatsAppConnection();
+  const { save, test, disconnect, reminders, busy, lastWork, error, check } = useWhatsAppConnection();
   const [isAsking, setIsAsking] = useState(false);
   // What the fields were filled with. They keep it when the page loads something newer.
   const [seen, setSeen] = useState(connection?.external_id ?? "");
@@ -80,7 +80,7 @@ export function WhatsAppSettings({ connection, webhook, notPossible, isDemo }: W
         Choose any 6 digits and write them down. If the number already has a two-step verification PIN, enter that one.
       </p>
 
-      {lastWork !== "testing" && result}
+      {lastWork !== "testing" && lastWork !== "reminders" && result}
       <div className="form-actions">
         <button type="submit" disabled={!!busy}>{busy === "saving" ? "Checking with WhatsApp..." : connection ? "Save changes" : "Connect"}</button>
       </div>
@@ -94,6 +94,15 @@ export function WhatsAppSettings({ connection, webhook, notPossible, isDemo }: W
       {connection && (
         <>
           <ConnectionState connection={connection} />
+          <div className="choices">
+            <label>
+              <input type="checkbox" checked={!!connection.automatic_reminders} disabled={!!busy}
+                onChange={(event) => reminders(connection.external_id, event.target.checked)} />
+              Send WhatsApp reminders 10 days before payment
+            </label>
+            <p className="field-hint">Only for clients who agreed. Uses the remaining balance. For tickets, visas and passports, the approved template must use general payment wording.</p>
+            {lastWork === "reminders" && result}
+          </div>
           {lastWork === "testing" && result}
           <div className="form-actions">
             <button type="button" onClick={test} disabled={!!busy}>{busy === "testing" ? "Testing..." : "Test connection"}</button>

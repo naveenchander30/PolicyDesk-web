@@ -4,7 +4,7 @@ import { whyNotAllowed } from "@/lib/messages/message-rules";
 import { listPayments, oneLine, paymentsToMention, type PaymentToMention } from "@policydesk/shared/own-message";
 import { whatsAppNumber } from "@/lib/phone";
 
-const DAYS_AHEAD = 7;
+const DAYS_AHEAD = 10;
 const DAYS_BETWEEN_REMINDERS = 3;
 
 /** A payment as the reminder query returns it. */
@@ -16,6 +16,7 @@ export type ReminderPayment = {
   amount_paid: number | null;
   policies: {
     policy_number: string | null;
+    billing_mode?: string | null;
     status: string | null;
     insurance_types: { name: string };
     clients: { id: string; name: string; phone: string };

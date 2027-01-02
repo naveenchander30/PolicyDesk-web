@@ -6,7 +6,7 @@ import { askServer } from "@/lib/api";
 import { errorMessage } from "@policydesk/shared/errors";
 import type { ConnectionCheck } from "@/lib/whatsapp/connect";
 
-type Work = "saving" | "testing" | "disconnecting";
+type Work = "reminders" | "saving" | "testing" | "disconnecting";
 
 export function useWhatsAppConnection() {
   const router = useRouter();
@@ -40,6 +40,8 @@ export function useWhatsAppConnection() {
     save: (form: Record<string, string>, onDone: () => void) =>
       run("saving", () => askServer<ConnectionCheck>("/api/settings/whatsapp", "POST", form), onDone),
     test: () => run("testing", () => askServer<ConnectionCheck>("/api/settings/whatsapp/test", "POST")),
+    reminders: (seen: string, automatic: boolean) =>
+      run("reminders", () => askServer("/api/settings/whatsapp", "PATCH", { seen, automatic })),
     disconnect: (seen: string, onDone: () => void) =>
       run("disconnecting", () => askServer("/api/settings/whatsapp", "DELETE", { seen }), onDone)
   };
