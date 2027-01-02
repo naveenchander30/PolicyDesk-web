@@ -121,6 +121,6 @@ describe("PaymentResults", () => {
   ] as const)("says when there is nothing %s and where payments are added", async (view, text) => {
     fakeDataApi({ payments: [] });
     await show(view, 3);
-    expect(screen.getByText(text)).toHaveTextContent("Payments are added from a policy's page.");
+    expect(screen.getByText(text)).toHaveTextContent("Add a policy or service with an amount to schedule a payment.");
   });
 });

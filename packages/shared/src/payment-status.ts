@@ -21,5 +21,5 @@ export function paymentState(payment: PaymentFacts, today: string = dayInIndia()
 /** What the client still has to pay. */
 export function amountOwed(payment: PaymentFacts): number {
   if (payment.status === "paid") return 0;
-  return Math.max((payment.amount_due ?? 0) - (payment.amount_paid ?? 0), 0);
+  return Math.max(Math.round((payment.amount_due ?? 0) * 100) - Math.round((payment.amount_paid ?? 0) * 100), 0) / 100;
 }

@@ -34,7 +34,7 @@ export function fetchPayments(
   const query = (from: number, to: number) => {
     let payments = supabase
       .from("payments")
-      .select("*, policies(policy_number, insurance_types(name), clients(name, customer_id), insurers(name))")
+      .select("*, policies(billing_mode, policy_number, insurance_types(name), clients(name, customer_id), insurers(name))")
       .order(day, { ascending: !isPaid, nullsFirst: false })
       .order("id")
       .range(from, to);

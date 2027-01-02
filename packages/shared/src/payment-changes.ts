@@ -1,4 +1,6 @@
 // What became of a change to a payment that was made with one press: marking as paid, undoing that, or deleting.
+import { AMOUNT_HELP, formatRupees, parseRupees } from "./money";
+import { amountOwed } from "./payment-status";
 import { ALREADY_PAID } from "./errors";
 import { PAYMENT_RULES, type PaymentFacts } from "./payment-correction";
 import { fill, TEXTS } from "./texts";
@@ -21,6 +23,18 @@ export const paidFacts = (payment: PaymentLike, today: string): PaymentFacts => 
   const facts = factsOf(payment);
   return { ...facts, status: "paid", amount_paid: facts.amount_due, paid_on: today };
 };
+
+/** Add just this receipt to the total. A retry compares the original facts, never adds the receipt twice. */
+export function partPayment(payment: PaymentLike, text: string): PaymentFacts {
+  const before = factsOf(payment);
+  const amount = parseRupees(text);
+  if (amount === null) throw new Error(AMOUNT_HELP);
+  const total = Math.round((before.amount_paid ?? 0) * 100) + Math.round(amount * 100);
+  if (before.status !== "pending" || total >= Math.round((before.amount_due ?? 0) * 100)) {
+    throw new Error(fill(TEXTS.payment.belowBalance, { amount: formatRupees(amountOwed(before)) }));
+  }
+  return { ...before, amount_paid: total / 100 };
+}
 
 export type PaymentOutcome =
   /** "already" means that the payment says so, but not because of this request. The answer to an earlier one may have been lost. */

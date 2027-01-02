@@ -5,6 +5,7 @@ import { useTransition } from "react";
 import { useToast } from "@/components/toast-context";
 import { dayInIndia } from "@policydesk/shared/dates";
 import { errorMessage } from "@policydesk/shared/errors";
+import { amountOwed } from "@policydesk/shared/payment-status";
 import { formatRupees } from "@policydesk/shared/money";
 import { whyNotMarked, whyNotUndone } from "@policydesk/shared/payment-changes";
 import { wasRefused } from "@policydesk/shared/safe-save";
@@ -34,7 +35,7 @@ export function MarkPaidButton({ payment, clientName, isQuiet, describedBy, onSt
   // Without an amount there is nothing to record as received.
   if (payment.status === "paid" || !payment.amount_due) return null;
 
-  const what = `${formatRupees(payment.amount_due)} from ${clientName}`;
+  const what = `${formatRupees(amountOwed(payment))} from ${clientName}`;
 
   function handleMarkPaid() {
     onStart?.();

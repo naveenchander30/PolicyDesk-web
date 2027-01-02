@@ -15,7 +15,7 @@ const PAID_WITH = ["status", "amount_paid", "paid_on"] as const;
 const paidPart = (facts: PaymentFacts) => Object.fromEntries(PAID_WITH.map((fact) => [fact, facts[fact]])) as Partial<PaymentFacts>;
 
 /** Changes whether a payment is paid, but only while everything else about it is as the agent saw it, too. */
-function setPaid(id: string, seen: PaymentFacts, wanted: PaymentFacts): Promise<PaymentOutcome> {
+export function setPaid(id: string, seen: PaymentFacts, wanted: PaymentFacts): Promise<PaymentOutcome> {
   const store = recordStore<PaymentFacts>("payments", { id }, createBrowserSupabaseClient());
   return changePayment(wanted, { write: () => store.write(paidPart(wanted), seen), read: () => store.read() });
 }

@@ -15,7 +15,8 @@ export const WHATSAPP_URL = `http://127.0.0.1:${FIRST_PORT + 2}`;
 export const AGENT = { id: "a0000000-0000-4000-8000-000000000001", email: "agent@example.test", password: "right-password" };
 /** Starts without any records, and shares none with the other tests. */
 export const NEW_AGENT = { id: "a0000000-0000-4000-8000-000000000002", email: "new@example.test", password: "another-password" };
-const AGENTS = [AGENT, NEW_AGENT];
+export const MANUAL_AGENT = { id: "a0000000-0000-4000-8000-000000000003", email: "manual@example.test", password: "manual-password" };
+const AGENTS = [AGENT, NEW_AGENT, MANUAL_AGENT];
 
 const created_at = "2026-05-26T10:00:00+00:00";
 
@@ -59,6 +60,10 @@ async function startDatabase() {
   await project.db.query("insert into auth.users (id, email) values ($1, $2)", [AGENT.id, AGENT.email]);
   for (const file of MIGRATIONS.slice(1)) await project.runInSqlEditor(file);
   await project.db.query("insert into auth.users (id, email) values ($1, $2)", [NEW_AGENT.id, NEW_AGENT.email]);
+
+  await project.db.query("insert into auth.users (id, email) values ($1, $2)", [MANUAL_AGENT.id, MANUAL_AGENT.email]);
+  const manual = project.requestsAs("authenticated", MANUAL_AGENT.id);
+  await manual("insert into insurance_types (name) values ('Motor')");
 
   const asAgent = project.requestsAs("authenticated", AGENT.id);
   for (const [table, rows] of Object.entries({

@@ -37,6 +37,33 @@ describe("payment form", () => {
     tables.policies = [policy("p1", "Asha", "POL-1"), policy("p2", "Asha", "POL-2"), policy("p3", "Ravi", null)];
   });
 
+  it("chooses an existing payment by customer ID and adds money without creating a second entry", async () => {
+    tables.payments = [{
+      id: "y1", policy_id: "p1", due_date: "2027-01-01", amount_due: 500, amount_paid: 50, paid_on: null,
+      status: "pending", policies: { ...policy("p1", "Asha", "POL-1"), clients: { name: "Asha", customer_id: "A001" } },
+    }];
+    await openForm();
+    await press(/^Payment: /);
+    type("Search", "A001");
+    await press("Asha · A001");
+    expect(screen.getByText("₹450 left to pay")).toBeTruthy();
+    await press("Part payment");
+    type("Received now (₹)", "450");
+    await press("Save part payment");
+    expect(screen.getByText(/Enter less than ₹450/)).toBeTruthy();
+    type("Received now (₹)", "100.25");
+    await press("Save part payment");
+    expect(tables.payments).toMatchObject([{ status: "pending", amount_paid: 150.25 }]);
+    await press("Add");
+    await press("Record payment");
+    await press(/^Payment: /);
+    await press("Asha · A001");
+    expect(screen.getByText("₹349.75 left to pay")).toBeTruthy();
+    await press("Save full payment");
+    expect(tables.payments).toMatchObject([{ status: "paid", amount_paid: 500, paid_on: "2026-12-23" }]);
+    expect(sentWith("POST")).toEqual([]);
+  });
+
   it("asks for what is missing and saves nothing until then", async () => {
     await openForm();
     await save();
@@ -164,6 +191,7 @@ describe("payment form", () => {
     for (let i = 0; i < 2; i++) {
       await press("Add");
       await press("Record payment");
+      if (i > 0) await press("Add an extra payment");
       await press(/^Policy: /);
       await press("Asha - Motor POL-1");
       type("Amount due (₹)", "500");

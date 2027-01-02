@@ -1,5 +1,6 @@
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NavigationProp, NavigatorScreenParams, RouteProp } from "@react-navigation/native";
+import type { Payment } from "@/features/payments/payment.types";
 import type { PaymentView } from "@/features/payments/payment.queries";
 import type { Policy } from "@/features/policies/policy.types";
 
@@ -19,7 +20,7 @@ export type Screens = {
   PolicyDetail: { id: string };
   PolicyCreate: { clientId: string } | { renews: string } | undefined;
   PolicyEdit: { id: string };
-  PaymentCreate: { policyId: string } | undefined;
+  PaymentCreate: { policyId: string } | { payment: Payment; client: string } | undefined;
   MessageList: undefined;
   Chat: { id: string };
   TemplateCreate: { conversationId: string; clientId: string };

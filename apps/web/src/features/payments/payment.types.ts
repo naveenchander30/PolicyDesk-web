@@ -12,6 +12,7 @@ export type Payment = {
 export type PaymentWithPolicy = Payment & {
   policies: {
     id: string;
+    billing_mode?: "once" | "expiry" | null;
     policy_number?: string | null;
     clients: { id: string; name: string; phone: string; customer_id?: string | null };
     insurers?: { name: string } | null;

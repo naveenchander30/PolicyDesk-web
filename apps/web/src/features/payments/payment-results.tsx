@@ -4,8 +4,9 @@ import { formatRupees } from "@policydesk/shared/money";
 import { Pager } from "@/components/pager";
 import { OwnMessageButton } from "@/features/messages/own-message-button";
 import { paymentsToMention } from "@policydesk/shared/own-message";
+import { PartPaymentButton } from "./part-payment-button";
 import { MarkPaidButton } from "./mark-paid-button";
-import { paymentState } from "@policydesk/shared/payment-status";
+import { amountOwed, paymentState } from "@policydesk/shared/payment-status";
 import { fetchPaymentPage } from "./payment.queries.server";
 import { PaymentView } from "./payment.types";
 import { paymentInWords } from "./payment-words";
@@ -23,7 +24,7 @@ export async function PaymentResults({ view, page: requestedPage, query = "" }: 
   if (total === 0) {
     return (
       <div className="empty-state">
-        <p>{EMPTY_TEXT[view]} Payments are added from a policy&apos;s page.</p>
+        <p>{EMPTY_TEXT[view]} Add a policy or service with an amount to schedule a payment.</p>
         <Link href="/policies" className="button">View policies</Link>
       </div>
     );
@@ -46,9 +47,9 @@ export async function PaymentResults({ view, page: requestedPage, query = "" }: 
           <thead>
             <tr>
               <th>Client</th>
-              <th>Policy</th>
+              <th>Service</th>
               <th>Due date</th>
-              <th className="amount">Amount</th>
+              <th className="amount">{view === "paid" ? "Received" : "Balance"}</th>
               <th>Status</th>
               {view === "paid" && <th>Paid on</th>}
               <th>Actions</th>
@@ -77,9 +78,10 @@ export async function PaymentResults({ view, page: requestedPage, query = "" }: 
                       {view === "paid" && <span className="is-narrow">{formatDate(payment.paid_on)}</span>}
                     </span>
                   </td>
-                  <td className="row-amount amount">{formatRupees((view === "paid" && payment.amount_paid) || payment.amount_due)}</td>
+                  <td className="row-amount amount">{formatRupees(view === "paid" ? payment.amount_paid || payment.amount_due : payment.amount_due ? amountOwed(payment) : null)}</td>
                   <td className="is-wide">
                     <span className={`payment-status status-${state}`}>{state}</span>
+                    {state !== "paid" && !!payment.amount_paid && <small> · {formatRupees(payment.amount_paid)} received</small>}
                   </td>
                   {view === "paid" && <td className="is-wide">{formatDate(payment.paid_on)}</td>}
                   <td className="actions">
@@ -90,6 +92,7 @@ export async function PaymentResults({ view, page: requestedPage, query = "" }: 
                     ) : (
                       <>
                         <MarkPaidButton payment={payment} clientName={client.name} isQuiet={state !== "overdue"} />
+                        <PartPaymentButton payment={payment} client={client.name} />
                         <span className="is-wide">
                           <OwnMessageButton client={client} payments={paymentsToMention(policy, [payment])} isShort />
                         </span>

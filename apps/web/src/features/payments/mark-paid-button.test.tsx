@@ -45,7 +45,7 @@ describe("MarkPaidButton", () => {
     show();
     await markPaid();
 
-    expect(screen.getByRole("status")).toHaveTextContent("Marked ₹12,000 from Asha as paid.");
+    expect(screen.getByRole("status")).toHaveTextContent("Marked ₹11,500 from Asha as paid.");
     expect(api.tables.payments).toEqual([
       { ...unpaid, status: "paid", amount_paid: 12000, paid_on: "2027-01-01" },
       { ...unpaid, id: uuid(2) }
@@ -54,7 +54,7 @@ describe("MarkPaidButton", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
 
-    expect(screen.getByRole("status")).toHaveTextContent("Undone. ₹12,000 from Asha is unpaid again.");
+    expect(screen.getByRole("status")).toHaveTextContent("Undone. ₹11,500 from Asha is unpaid again.");
     expect(api.tables.payments[0]).toEqual(unpaid);
     expect(refresh).toHaveBeenCalledTimes(2);
   });
@@ -98,10 +98,10 @@ describe("MarkPaidButton", () => {
     await markPaid();
     api.losesAnswers = true;
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("Not sure whether ₹12,000 from Asha is unpaid again.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Not sure whether ₹11,500 from Asha is unpaid again.");
     api.losesAnswers = false;
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Undone. ₹12,000 from Asha is unpaid again.")).toBeInTheDocument();
+    expect(await screen.findByText("Undone. ₹11,500 from Asha is unpaid again.")).toBeInTheDocument();
     expect(api.tables.payments).toEqual([unpaid]);
   });
 
@@ -112,7 +112,7 @@ describe("MarkPaidButton", () => {
     await markPaid();
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Not sure whether ₹12,000 from Asha was marked as paid. The server is not responding."
+      "Not sure whether ₹11,500 from Asha was marked as paid. The server is not responding."
     );
     expect(refresh).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Mark paid" })).toBeEnabled();
@@ -124,7 +124,7 @@ describe("MarkPaidButton", () => {
     show();
     await markPaid();
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Could not mark ₹12,000 from Asha as paid.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not mark ₹11,500 from Asha as paid.");
   });
 
   it("does not undo a change that somebody made in the meantime", async () => {
@@ -146,7 +146,7 @@ describe("MarkPaidButton", () => {
     api.failure = { status: 503, body: "<html>Service unavailable</html>" };
     await userEvent.click(screen.getByRole("button", { name: "Undo" }));
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Not sure whether ₹12,000 from Asha is unpaid again.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Not sure whether ₹11,500 from Asha is unpaid again.");
 
     api.failure = null;
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));

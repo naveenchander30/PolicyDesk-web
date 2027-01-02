@@ -54,7 +54,7 @@ export async function fetchPaymentPage(view: PaymentView, requestedPage: number,
   const from = (page - 1) * PAGE_SIZE;
 
   const { data, error } = query ? await search(from, from + PAGE_SIZE - 1) :
-    await inView("*, policies(id, policy_number, clients(id, name, phone, customer_id), insurers(name), insurance_types(name))")
+    await inView("*, policies(id, billing_mode, policy_number, clients(id, name, phone, customer_id), insurers(name), insurance_types(name))")
     .order(view === "paid" ? "paid_on" : "due_date", { ascending: view !== "paid", nullsFirst: false })
     .order("id")
     .range(from, from + PAGE_SIZE - 1);

@@ -4,7 +4,8 @@ import { Button } from "@/components/button";
 import { Text } from "@/components/text";
 import { dayInIndia, formatDate } from "@policydesk/shared/dates";
 import { formatRupees } from "@policydesk/shared/money";
-import { paymentState } from "@policydesk/shared/payment-status";
+import { useAppNavigation } from "@/navigation/routes";
+import { amountOwed, paymentState } from "@policydesk/shared/payment-status";
 import { dueInWords } from "@policydesk/shared/rosette";
 import { useColors } from "@/theme";
 import { Payment } from "./payment.types";
@@ -30,10 +31,12 @@ type Props = {
 
 export function PaymentRow({ payment, client, marking, children, onOpen, opens }: Props) {
   const colors = useColors();
+  const navigation = useAppNavigation<"PaymentList">();
   const today = dayInIndia();
   const isLate = paymentState(payment, today) === "overdue";
   // Less or more than what was due may have been received.
-  const amount = payment.status === "paid" && payment.amount_paid ? payment.amount_paid : payment.amount_due;
+  const amount = payment.status === "paid" ? payment.amount_paid || payment.amount_due :
+    payment.amount_due ? amountOwed(payment) : null;
 
   return (
     <View style={[styles.row, { borderBottomColor: colors.rule }]}>
@@ -48,11 +51,16 @@ export function PaymentRow({ payment, client, marking, children, onOpen, opens }
           <Text variant="quiet" color="dim">{dateLine(payment)}</Text>
           {isLate ? <Text variant="quiet" color="lateText">{dueInWords(payment.due_date, today)}</Text> : null}
         </View>
+        {payment.status !== "paid" && !!payment.amount_paid &&
+          <Text variant="quiet" color="dim">{formatRupees(payment.amount_paid)} received</Text>}
         {opens === "payment" ? <Text variant="strong" style={styles.edit}>Edit</Text> : null}
       </Pressable>
       <View style={styles.side}>
         <Text variant="amount">{formatRupees(amount)}</Text>
         <MarkPaidButton payment={payment} client={client} marking={marking} isQuiet={!isLate} />
+        {amountOwed(payment) > 0 &&
+          <Button title="Part payment" isQuiet disabled={marking.savingId !== null}
+            onPress={() => navigation.navigate("PaymentCreate", { payment, client })} />}
       </View>
     </View>
   );
@@ -66,7 +74,7 @@ export function MarkPaidButton({ payment, client, marking, isQuiet }: ButtonProp
   return (
     <Button
       title="Mark paid"
-      accessibilityLabel={`Mark paid: ${formatRupees(payment.amount_due)} from ${client}`}
+      accessibilityLabel={`Mark paid: ${formatRupees(amountOwed(payment))} from ${client}`}
       isQuiet={isQuiet}
       isBusy={marking.savingId === payment.id}
       disabled={marking.savingId !== null}

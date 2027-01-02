@@ -1,5 +1,6 @@
 import { dayInIndia } from "@policydesk/shared/dates";
 import { errorMessage } from "@policydesk/shared/errors";
+import { amountOwed } from "@policydesk/shared/payment-status";
 import { formatRupees } from "@policydesk/shared/money";
 import { isSamePayment, whyNotChanged, whyNotMarked, whyNotUndone } from "@policydesk/shared/payment-changes";
 import type { PaymentFacts } from "@policydesk/shared/payment-correction";
@@ -18,7 +19,7 @@ export function usePaymentChanges() {
   const { savingId, save } = useNotices();
 
   function markPaid(payment: Payment, client: string) {
-    const what = `${formatRupees(payment.amount_due)} from ${client}`;
+    const what = `${formatRupees(amountOwed(payment))} from ${client}`;
     const paidOn = dayInIndia();
 
     save(payment.id, async () => {

@@ -4,6 +4,7 @@ import { formatRupees } from "@policydesk/shared/money";
 import { OwnMessageButton } from "@/features/messages/own-message-button";
 import { paymentsToMention } from "@policydesk/shared/own-message";
 import { DeletePaymentButton } from "./delete-payment-button";
+import { PartPaymentButton } from "./part-payment-button";
 import { MarkPaidButton } from "./mark-paid-button";
 import { paymentState } from "@policydesk/shared/payment-status";
 import { PolicyOfClient } from "@/features/policies/policy.types";
@@ -46,6 +47,7 @@ export function PaymentList({ payments, policy }: PaymentListProps) {
                 <td className="is-wide amount">{formatRupees(payment.amount_paid || null)}</td>
                 <td className="actions">
                   <MarkPaidButton payment={payment} clientName={client.name} isQuiet={state !== "overdue"} />
+                  <PartPaymentButton payment={payment} client={client.name} />
                   {state !== "paid" && (
                     <OwnMessageButton client={client} payments={paymentsToMention(policy, [payment])} isShort />
                   )}

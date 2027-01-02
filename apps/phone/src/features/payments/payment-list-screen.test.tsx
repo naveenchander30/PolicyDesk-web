@@ -60,11 +60,11 @@ describe("payment list", () => {
       { ...paid("c", "2026-12-11"), amount_due: 700, amount_paid: 0 },
     ];
     await openList();
-    expect(screen.getByText("₹12,000")).toBeTruthy();
+    expect(screen.getByText("₹10,000")).toBeTruthy();
 
     await press("Paid");
     expect(screen.getByText("₹3,000")).toBeTruthy();
-    expect(screen.queryByText("₹12,000")).toBeNull();
+    expect(screen.queryByText("₹10,000")).toBeNull();
     // A payment from before the rules, without an amount received.
     expect(screen.getByText("₹700")).toBeTruthy();
   });
@@ -80,7 +80,7 @@ describe("payment list", () => {
         body: { status: "paid", amount_paid: 12000, paid_on: "2026-12-23" },
       }),
     ]);
-    expect(screen.getByText("Marked ₹12,000 from Asha as paid.")).toBeTruthy();
+    expect(screen.getByText("Marked ₹10,000 from Asha as paid.")).toBeTruthy();
     expect(shownDates()).toEqual([]);
 
     await press("Undo");
@@ -88,7 +88,7 @@ describe("payment list", () => {
       params: { id: "eq.a", status: "eq.paid", amount_paid: "eq.12000", paid_on: "eq.2026-12-23" },
       body: { status: "pending", amount_paid: 2000, paid_on: null },
     });
-    expect(screen.getByText("Undone. ₹12,000 from Asha is unpaid again.")).toBeTruthy();
+    expect(screen.getByText("Undone. ₹10,000 from Asha is unpaid again.")).toBeTruthy();
     expect(shownDates()).toEqual(["Due 15 Dec 2026"]);
   });
 
