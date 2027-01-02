@@ -36,7 +36,7 @@ const moreLinks = [
   { href: "/due", label: "Due lists" },
   { href: "/reminders", label: "Payment reminders" },
   { href: "/commission", label: "Commission" },
-  { href: "/insurance-types", label: "Insurance types" },
+  { href: "/insurance-types", label: "Service types" },
   { href: "/import", label: "Import and export" },
   { href: "/phone", label: "Phone app" },
   { href: "/settings", label: "Settings" },

@@ -153,6 +153,10 @@ $$;
 -- The rates for a premium of a policy that was due on a day, or what is missing to
 -- know them. The rate of the policy goes first, then the one of the insurer for this
 -- type, then the one of the insurer.
+-- Keep the upgraded definition when this file is applied again on its own.
+do $upgrade$
+begin
+if to_regprocedure('public.company_for(text)') is null then
 create or replace function public.commission_terms(
   p_policy_id uuid, p_day date,
   out missing text, out insurer_id uuid, out first_year_rate numeric, out renewal_rate numeric, out gst_percent numeric,
@@ -195,6 +199,9 @@ begin
   gst_percent := r.gst_percent;
 end
 $$;
+end if;
+end
+$upgrade$;
 
 -- The commission that was noted for a payment before it was deleted or marked as not
 -- paid. Not when its policy has another insurer or type since: then it was wrong.
@@ -439,6 +446,10 @@ $$;
 
 -- Paid premiums whose commission is not known, and why: "insurer" or "rate" is
 -- missing, or "start", when the first year has another rate and the policy has no start date.
+-- Keep the upgraded definition when this file is applied again on its own.
+do $upgrade$
+begin
+if to_regprocedure('public.company_for(text)') is null then
 create or replace function public.commission_gaps(p_from date, p_until date)
 returns table (
   payment_id uuid, policy_id uuid, policy_number text, client_id uuid, client_name text,
@@ -460,6 +471,9 @@ as $$
     and not exists (select 1 from public.commission_expected e where e.payment_id = a.id)
   order by a.paid_on desc, a.id
 $$;
+end if;
+end
+$upgrade$;
 
 -- =========================================================================
 -- 4. Access rules, as in 002

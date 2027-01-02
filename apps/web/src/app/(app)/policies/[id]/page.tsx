@@ -52,11 +52,12 @@ export default async function PolicyDetailPage({
   const grace = graceOf(policy, payments, today);
   const canRenew = !follower && policy.status === "active" && policy.expires_on && policy.expires_on <= addDays(today, 45);
   const day = (value: string | null | undefined) => value && formatDate(value);
+  const once = policy.billing_mode === "once";
   const optional = [
-    ["Insurer", policy.insurers?.name],
+    ["Company", policy.insurers?.name],
+    ["Customer ID", policy.clients.customer_id],
     ["Vehicle", policy.vehicle_number],
-    ["Signed", day(policy.signed_on)],
-    ["Starts", day(policy.starts_on)],
+    [once ? "Service date" : "Starts", day(policy.starts_on)],
     ["Ends", day(policy.expires_on)],
     ["Last premium", day(policy.last_premium_on)],
     ["Days to pay late", policy.grace_days?.toString()]
@@ -72,11 +73,11 @@ export default async function PolicyDetailPage({
         <Rosette facts={facts} typeName={policy.insurance_types.name} size={300} draws />
 
         <div>
-          <h1>Policy {policy.policy_number || "details"}</h1>
+          <h1>{once ? policy.insurance_types.name : "Policy"} {policy.policy_number || "details"}</h1>
           <p className="rosette-words">
             <b>{words.years}</b> {words.ring}
           </p>
-          <GraceNote policyId={id} grace={grace} />
+          {!once && <GraceNote policyId={id} grace={grace} />}
           <div className="panel-actions">
             <OwnMessageButton client={policy.clients} payments={toRemindNow(paymentsToMention(policy, payments), lastDueDay())} />
             <Link href={`/policies/${id}/edit`} className="button button-secondary">Edit policy</Link>
@@ -90,20 +91,16 @@ export default async function PolicyDetailPage({
               <dd><Link href={`/clients/${policy.client_id}`}>{policy.clients.name}</Link></dd>
             </div>
             <div>
-              <dt>Type</dt>
+              <dt>Service type</dt>
               <dd>{policy.insurance_types.name}</dd>
             </div>
             <div>
-              <dt>Premium</dt>
+              <dt>{once ? "Amount" : "Premium"}</dt>
               <dd>{formatRupees(policy.premium_amount)}</dd>
             </div>
             <div>
-              <dt>{policy.auto_instalments ? "First instalment" : "Due date"}</dt>
-              <dd>{formatDate(policy.due_date)}</dd>
-            </div>
-            <div>
               <dt>Frequency</dt>
-              <dd>{frequencyText(policy.frequency) ?? "—"}{policy.auto_instalments && ", created by PolicyDesk"}</dd>
+              <dd>{once ? "Once" : frequencyText(policy.frequency) ?? "—"}{policy.auto_instalments && ", created by PolicyDesk"}</dd>
             </div>
             {optional.map(([name, value]) => value && (
               <div key={name}>
@@ -129,7 +126,7 @@ export default async function PolicyDetailPage({
         <PaymentHistory policyId={id} payments={payments} />
       </section>
       <PolicyDocuments policyId={id} files={files} />
-      {policy.insurers && <PolicyCommission policyId={id} insurerName={policy.insurers.name} rate={rateFor(rates, policy)} />}
+      {!once && policy.insurers && <PolicyCommission policyId={id} insurerName={policy.insurers.name} rate={rateFor(rates, policy)} />}
     </div>
   );
 }

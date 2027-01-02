@@ -72,7 +72,7 @@ describe("pages", () => {
     ["policy", PolicyPage],
     ["edit policy", EditPolicyPage],
     ["add payment", NewPaymentPage],
-    ["edit insurance type", EditInsuranceTypePage]
+    ["edit service type", EditInsuranceTypePage]
   ])("%s", (_name, Page) => {
     it.each([uuid(404), "not-a-uuid"])("is not found when there is no record %s", async (id) => {
       fakeDataApi(book());
@@ -132,8 +132,8 @@ describe("pages", () => {
     fakeDataApi(book());
     show(await PolicyPage(of(motor.id)));
 
-    expect(screen.getByText("Due date").nextSibling).toHaveTextContent("4 Mar 2027");
-    expect(screen.getByText("Signed").nextSibling).toHaveTextContent("5 Mar 2026");
+    expect(screen.queryByText("First instalment")).not.toBeInTheDocument();
+    expect(screen.queryByText("Signed")).not.toBeInTheDocument();
     expect(screen.queryByText("Expires")).not.toBeInTheDocument();
   });
 

@@ -37,12 +37,13 @@ describe("PolicyForm", () => {
 
   it("shows the payments it will create before anything is saved", async () => {
     render(<PolicyForm client={client} insuranceTypes={[life]} />);
-    type("Insurance type", life.id);
+    type("Service type", life.id);
     type("Premium (₹)", "1,000");
-    type("Due date", "2027-01-05");
-    expect(asked()).toEqual([]);
-
-    await userEvent.click(screen.getByRole("checkbox", { name: "Create the payments for me" }));
+    expect(screen.queryByLabelText("Due date")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Frequency")).toHaveValue("yearly");
+    type("Start date", "2026-12-05");
+    expect(screen.getByLabelText("Expires on")).toHaveValue("2027-12-05");
+    type("Frequency", "monthly");
     expect(await screen.findByText("Adds 2 payments: ₹1,000 due 5 Jan 2027 and 5 Feb 2027.")).toBeInTheDocument();
     expect(screen.getByText("The next one is due 5 Mar 2027.")).toBeInTheDocument();
     expect(asked()).toMatchObject([{ client_id: client.id, premium_amount: 1000, due_date: "2027-01-05", frequency: "monthly", auto_instalments: true }]);
@@ -161,11 +162,11 @@ describe("PolicyForm", () => {
     render(<PolicyForm client={client} insuranceTypes={[life]} policy={policy} />);
     type("Premium (₹)", "");
     type("Days to pay late", "a month");
-    type("End date", "2020-01-01");
+    type("Expires on", "2020-01-01");
     type("Start date", "2021-01-01");
     await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    for (const label of ["Premium (₹)", "Days to pay late", "End date"]) expect(screen.getByLabelText(label)).toBeInvalid();
+    for (const label of ["Premium (₹)", "Days to pay late", "Expires on"]) expect(screen.getByLabelText(label)).toBeInvalid();
     expect(screen.getByLabelText("Days to pay late")).toHaveAccessibleDescription(expect.stringContaining("Enter a number of days, like 30."));
     expect(api.requests.filter(({ method, table }) => method === "PATCH" && table === "policies")).toEqual([]);
   });
@@ -182,8 +183,8 @@ describe("PolicyForm", () => {
   it.each([["adds a new insurer on the way", "Kaveri General", 2], ["does not add an insurer twice", " bharat life ", 1]])(
     "%s", async (_name, name, count) => {
       render(<PolicyForm client={client} insuranceTypes={[life]} insurers={[insurer]} policy={policy} />);
-      type("Insurer", "new");
-      type("Name of the insurer", name);
+      type("Company name", "new");
+      type("New company name", name);
       await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
       await waitFor(() => expect(push).toHaveBeenCalled());
       expect(api.tables.insurers).toHaveLength(count);

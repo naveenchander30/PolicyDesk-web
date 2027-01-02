@@ -19,7 +19,7 @@ export function InsurerField({ insurers, value, onChange, disabled, error }: Ins
   const isNew = "name" in value;
   return (
     <>
-      <Field label="Insurer">
+      <Field label="Company name">
         {(ids) => (
           <select
             {...ids}
@@ -29,12 +29,12 @@ export function InsurerField({ insurers, value, onChange, disabled, error }: Ins
           >
             <option value="">Not set</option>
             {insurers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            <option value="new">Add insurer...</option>
+            <option value="new">Add company...</option>
           </select>
         )}
       </Field>
       {isNew && (
-        <Field label="Name of the insurer" error={error}>
+        <Field label="New company name" error={error}>
           {(ids) => <input {...ids} type="text" value={value.name} onChange={(event) => onChange({ name: event.target.value })} disabled={disabled} />}
         </Field>
       )}

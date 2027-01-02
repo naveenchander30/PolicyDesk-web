@@ -9,5 +9,5 @@ it("shows each type with its own pattern", () => {
   const patterns = screen.getAllByRole("row").slice(1).map((row) => row.querySelector("svg.rosette path")!.getAttribute("d"));
 
   expect(new Set(patterns).size).toBe(2);
-  expect(screen.getByRole("link", { name: "Add insurance type" })).toHaveAttribute("href", "/insurance-types/new");
+  expect(screen.getByRole("link", { name: "Add service type" })).toHaveAttribute("href", "/insurance-types/new");
 });

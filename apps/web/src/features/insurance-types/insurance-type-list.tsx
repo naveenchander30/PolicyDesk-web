@@ -16,9 +16,9 @@ export function InsuranceTypeList({ types }: InsuranceTypeListProps) {
   if (types.length === 0) {
     return (
       <div className="empty-state">
-        <p>No insurance types yet. Add your first category.</p>
+        <p>No service types yet. Add your first category.</p>
         <Link href="/insurance-types/new" className="button">
-          Add insurance type
+          Add service type
         </Link>
       </div>
     );
@@ -28,7 +28,7 @@ export function InsuranceTypeList({ types }: InsuranceTypeListProps) {
     <>
       <div className="page-header with-action">
         <p>Each type has its own pattern. Every policy of that type is drawn with it, with one band for each paid year. A dot in the middle means that no full year is recorded yet.</p>
-        <Link href="/insurance-types/new" className="button">Add insurance type</Link>
+        <Link href="/insurance-types/new" className="button">Add service type</Link>
       </div>
       <div className="table-wrap">
         <table className="rows">

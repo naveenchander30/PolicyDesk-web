@@ -8,6 +8,7 @@ import { fill, TEXTS } from "./texts";
 export type Category = keyof typeof TEXTS.category;
 
 type PolicyTerms = {
+  billing_mode?: string | null;
   frequency?: string | null;
   /** The agent's own number for this policy. It goes before the usual rule. */
   grace_days?: number | null;
@@ -36,6 +37,7 @@ export type Grace =
 
 /** Counts from the oldest premium of the policy that is not paid. */
 export function graceOf(policy: PolicyTerms, payments: Due[], today: string = dayInIndia()): Grace {
+  if (policy.billing_mode === "once") return { state: "fine" };
   const oldest = payments
     .filter((payment) => payment.due_date && payment.due_date < today && amountOwed(payment) > 0)
     .map((payment) => payment.due_date as string)

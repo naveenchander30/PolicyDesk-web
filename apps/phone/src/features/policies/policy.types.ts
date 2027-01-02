@@ -4,6 +4,7 @@ export interface Policy {
   id: string;
   client_id: string;
   insurance_type_id: string;
+  billing_mode?: "expiry" | "once" | null;
   policy_number: string | null;
   premium_amount: number | null;
   signed_on: string | null;

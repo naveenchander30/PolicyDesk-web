@@ -58,15 +58,15 @@ describe("AppShell", () => {
   it("keeps rarely needed pages in a menu that Escape and a click elsewhere close", async () => {
     renderShell();
     const more = screen.getByRole("button", { name: "More" });
-    expect(screen.queryByRole("link", { name: "Insurance types" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Service types" })).not.toBeInTheDocument();
 
     await userEvent.click(more);
     expect(more).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByRole("link", { name: "Insurance types" })).toHaveAttribute("href", "/insurance-types");
+    expect(screen.getByRole("link", { name: "Service types" })).toHaveAttribute("href", "/insurance-types");
 
     await userEvent.tab();
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("link", { name: "Insurance types" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Service types" })).not.toBeInTheDocument();
     expect(more).toHaveFocus();
 
     await userEvent.click(more);

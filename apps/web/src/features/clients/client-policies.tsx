@@ -64,7 +64,7 @@ function ClientPolicy({ policy, today }: { policy: PolicyWithHistory; today: str
 
       <div className="client-policy-facts">
         <h3 id={`policy-${id}`}>{type.name}</h3>
-        <i>{[policy_number, frequencyText(frequency)?.toLowerCase(), policy.status === "inactive" && "inactive"].filter(Boolean).join(", ")}</i>
+        <i>{[policy.insurers?.name, policy_number, policy.billing_mode === "once" ? "one payment" : frequencyText(frequency)?.toLowerCase(), policy.status === "inactive" && "inactive"].filter(Boolean).join(", ")}</i>
         <p className="rosette-words">
           <b>{words.years}</b> {words.ring}
         </p>

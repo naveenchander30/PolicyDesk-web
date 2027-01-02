@@ -94,7 +94,7 @@ describe("clients", () => {
     expect(screen.getByText("No email")).toBeTruthy();
   });
 
-  it("shows the client's own policies with their real insurance type and what is still owed", async () => {
+  it("shows the client's own policies with their real service type and what is still owed", async () => {
     tables.clients = [asha()];
     await openClients();
     await press("Asha Patel");

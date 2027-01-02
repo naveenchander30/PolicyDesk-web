@@ -150,7 +150,7 @@ describe("a database with records", () => {
     await oldDatabase(3);
     expect(await run([[/copy of all records/, ""], [/Update the database now/, ""]])).toBe(true);
     expect(said).toContain("5 clients, 5 policies, 5 payments and 1 insurance type.");
-    expect(said).toContain("12 updates are missing");
+    expect(said).toContain(`${FILES.length - 3} updates are missing`);
     expect(said).toContain("The tables are complete. 5 clients, 5 policies, 5 payments and 1 insurance type.");
     expect(api.queries.some((query) => query.includes("PolicyDesk: payment records that can be trusted"))).toBe(false);
     expect(await one("select name from clients order by name limit 1")).toBe("Client '1'");

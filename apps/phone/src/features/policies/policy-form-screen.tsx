@@ -13,6 +13,8 @@ import { dayInIndia, formatDate, isDay } from "@policydesk/shared/dates";
 import { errorMessage } from "@policydesk/shared/errors";
 import { usualGraceDays } from "@policydesk/shared/grace";
 import { AMOUNT_HELP, parseRupees } from "@policydesk/shared/money";
+import { changeStart, isOneOff, ONE_OFFS, paymentPlan, serviceChoices } from "@policydesk/shared/services";
+import { supabase } from "@/lib/supabase";
 import { checkPolicy } from "@policydesk/shared/policy-check";
 import { type ChangedMeanwhile, POLICY_RULES, RecordSaver, type SavedPolicy } from "@policydesk/shared/safe-save";
 import { TEXTS } from "@policydesk/shared/texts";
@@ -64,9 +66,7 @@ type Props = {
 
 const DAYS = [
   { fact: "starts_on", problem: "Enter a valid start date, or leave it empty." },
-  { fact: "signed_on", problem: "Enter a valid signing date, or leave it empty." },
   { fact: "expires_on", problem: "Enter a valid expiry date, or leave it empty." },
-  { fact: "due_date", problem: "Enter a valid due date, or leave it empty." },
   { fact: "last_premium_on", problem: "Enter a valid date for the last premium, or leave it empty." },
 ] as const;
 
@@ -84,7 +84,6 @@ const factsFrom = (from: Partial<SavedPolicy>) => ({
   frequency: from.frequency ?? "",
   due_date: from.due_date ?? "",
   starts_on: from.starts_on ?? "",
-  signed_on: from.signed_on ?? "",
   expires_on: from.expires_on ?? "",
   last_premium_on: from.last_premium_on ?? "",
   grace_days: from.grace_days?.toString() ?? "",
@@ -96,32 +95,37 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
   // The screen reads the policy again whenever the agent comes back to it. The form stays at what it was opened with.
   const [saver] = useState(() => policy && new RecordSaver<SavedPolicy>(policy, POLICY_RULES));
   const start = policy ?? renewal;
-  const [facts, setFacts] = useState(() => factsFrom(start ?? { client_id: forClientId }));
-  const [isAutomatic, setIsAutomatic] = useState(start?.auto_instalments ?? false);
+  const [facts, setFacts] = useState(() => factsFrom(start ?? { client_id: forClientId, frequency: "yearly" }));
+  const [company, setCompany] = useState((policy ?? renewed)?.insurers?.name ?? "");
+  const [legacyAutomatic, setLegacyAutomatic] = useState(start?.auto_instalments ?? false);
+  const once = isOneOff(types, facts.insurance_type_id);
+  const mode = once ? "once" : policy && !policy.billing_mode ? null : "expiry";
+  const isAutomatic = mode ? once || !!facts.premium.trim() || !!policy?.auto_instalments : legacyAutomatic;
   const [isActive, setIsActive] = useState(start?.status !== "inactive");
   const [addsMissed, setAddsMissed] = useState(false);
-  const set = (fact: keyof typeof facts) => (value: string) => setFacts((before) => ({ ...before, [fact]: value }));
+  const set = (fact: keyof typeof facts) => (value: string) => setFacts((before) => {
+    if (fact === "starts_on" && !once) return { ...before, ...changeStart(before, value) };
+    if (fact === "insurance_type_id" && isOneOff(types, value) && !before.starts_on) {
+      return { ...before, [fact]: value, starts_on: dayInIndia() };
+    }
+    return { ...before, [fact]: value };
+  });
 
   const input: PolicyInput = {
     client_id: facts.client_id,
     insurance_type_id: facts.insurance_type_id,
     policy_number: facts.policy_number.trim() || null,
     premium_amount: parseRupees(facts.premium),
-    frequency: facts.frequency || null,
-    due_date: facts.due_date || null,
-    starts_on: facts.starts_on || null,
-    signed_on: facts.signed_on || null,
-    expires_on: facts.expires_on || null,
-    last_premium_on: facts.last_premium_on || null,
-    grace_days: facts.grace_days.trim() ? Number(facts.grace_days) : null,
-    auto_instalments: isAutomatic,
+    ...paymentPlan(facts, mode, isAutomatic),
+    signed_on: policy?.signed_on ?? null,
+    grace_days: !once && facts.grace_days.trim() ? Number(facts.grace_days) : null,
     status: isActive ? "active" : "inactive",
   };
 
   function problem(): string | null {
     const { grace_days } = input;
     if (!input.client_id) return "Choose a client.";
-    if (!input.insurance_type_id) return "Choose an insurance type.";
+    if (!input.insurance_type_id) return "Choose a service type.";
     if (facts.premium.trim() && input.premium_amount === null) return AMOUNT_HELP;
     const wrongDay = DAYS.find(({ fact }) => facts[fact] && !isDay(facts[fact]));
     if (wrongDay) return wrongDay.problem;
@@ -134,9 +138,20 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
   async function save(signal: AbortSignal) {
     const found = problem();
     if (found) throw new Error(found);
+    const saved = { ...input };
+    if (company.trim() !== ((policy ?? renewed)?.insurers?.name ?? "")) {
+      const { data, error } = await supabase.rpc("company_for", { p_name: company.trim() }).abortSignal(signal);
+      if (error) throw error;
+      saved.insurer_id = data;
+    }
+    if (ONE_OFFS.includes(saved.insurance_type_id)) {
+      const { data, error } = await supabase.rpc("service_type_for", { p_name: saved.insurance_type_id }).abortSignal(signal);
+      if (error) throw error;
+      saved.insurance_type_id = data;
+    }
     await (policy && saver
-      ? saver.save(recordStore("policies", policy.id, signal), input)
-      : createPolicy(newPolicyId, { ...renewal, ...input }, signal));
+      ? saver.save(recordStore("policies", policy.id, signal), saved)
+      : createPolicy(newPolicyId, { ...renewal, ...saved }, signal));
     // Not only while the preview is there: it may just be asked again. Where nothing was missed, this adds nothing.
     if (policy && addsMissed) {
       await addMissedInstalments(policy.id, signal).catch((error) => {
@@ -152,12 +167,12 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
     const names: string[] = fields.map((field) => (field === "premium_amount" ? "premium" : field));
     const changed = Object.entries(factsFrom(now)).filter(([name]) => names.includes(name));
     setFacts((before) => ({ ...before, ...Object.fromEntries(changed) }));
-    if (fields.includes("auto_instalments")) setIsAutomatic(now.auto_instalments ?? false);
+    if (fields.includes("auto_instalments")) setLegacyAutomatic(now.auto_instalments ?? false);
     if (fields.includes("status")) setIsActive(now.status !== "inactive");
   }
 
   // Payments change only while the database creates them, or when it stops doing so.
-  const changesPayments = (isAutomatic || policy?.auto_instalments) && !problem();
+  const changesPayments = !ONE_OFFS.includes(facts.insurance_type_id) && (isAutomatic || policy?.auto_instalments) && !problem();
   const answer = usePolicyPreview(changesPayments ? { ...input, ...(policy && { id: policy.id }) } : null, previewInstalments);
   const preview = answer?.result;
   const missed = preview?.missed ?? [];
@@ -166,7 +181,7 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
   // These decide which commission rate counts, also for premiums that are paid already.
   const { starts_on, signed_on, insurance_type_id } = input;
   const isOtherRate =
-    policy &&
+    policy && !once &&
     (starts_on !== policy.starts_on || signed_on !== policy.signed_on || insurance_type_id !== policy.insurance_type_id);
   const commission = usePolicyPreview(
     isOtherRate && !problem() ? { id: policy.id, starts_on, signed_on, insurance_type_id } : null,
@@ -178,7 +193,7 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
   const usualDays = usualGraceDays(category, facts.frequency);
 
   return (
-    <Form saveLabel={policy ? "Save changes" : "Create policy"} onSave={save} onLoad={loadChange}>
+    <Form saveLabel={policy ? "Save changes" : once ? "Create service" : "Create policy"} onSave={save} onLoad={loadChange}>
       {renewed ? (
         <Text color="dim">
           {`Follows ${policyLabel(renewed)}${renewed.expires_on ? `, until ${formatDate(renewed.expires_on)}` : ""}.`}
@@ -186,31 +201,37 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
       ) : null}
       <ChoiceField
         label="Client"
-        choices={clients.map(({ id, name, phone }) => ({ id, label: name, detail: phone }))}
+        choices={clients.map(({ id, name, phone, customer_id }) => ({ id, label: name, detail: [customer_id, phone].filter(Boolean).join(" · ") }))}
         emptyText="There are no clients yet. Add the client first."
         value={facts.client_id}
         onChange={set("client_id")}
       />
       <ChoiceField
-        label="Insurance type"
-        choices={types.map(({ id, name }) => ({ id, label: name }))}
-        emptyText="There are no insurance types yet. Add them in the PolicyDesk web app."
+        label="Service type"
+        choices={serviceChoices(types).map(({ id, name }) => ({ id, label: name }))}
+        emptyText="There are no service types yet. Add them in the PolicyDesk web app."
         value={facts.insurance_type_id}
         onChange={set("insurance_type_id")}
       />
       <TextField
-        label="Policy number"
+        label="Company name"
+        value={company}
+        onChangeText={setCompany}
+        autoCapitalize="words"
+      />
+      <TextField
+        label={once ? "Reference number" : "Policy number"}
         value={facts.policy_number}
         onChangeText={set("policy_number")}
         autoCapitalize="characters"
         autoCorrect={false}
       />
-      <DateField label="Starts on" value={facts.starts_on} onChange={set("starts_on")} optional />
-      <DateField label="Signed on" value={facts.signed_on} onChange={set("signed_on")} optional />
-      <DateField label="Expires on" value={facts.expires_on} onChange={set("expires_on")} optional />
+      <DateField label={once ? "Service date" : "Starts on"} value={facts.starts_on} onChange={set("starts_on")} optional={!once} />
+      {!once && <DateField label="Expires on" value={facts.expires_on} onChange={set("expires_on")} optional />}
 
-      <GroupHeading title="Premium" />
-      <AmountField label="Premium (₹)" value={facts.premium} onChange={set("premium")} />
+      <GroupHeading title={once ? "Payment" : "Premium"} />
+      <AmountField label={once ? "Amount (₹)" : "Premium (₹)"} value={facts.premium} onChange={set("premium")} />
+      {once ? <Text color="dim">One payment on the service date.</Text> : <>
       <ChoiceField
         label="Frequency"
         choices={FREQUENCIES}
@@ -219,19 +240,13 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
         onChange={set("frequency")}
         isShort
       />
-      <DateField
-        label={isAutomatic ? "First instalment due" : "Due date"}
-        value={facts.due_date}
-        onChange={set("due_date")}
-        optional
-      />
-      <SwitchField
+      {mode === null && <SwitchField
         label="Create the payments for me"
         hint="Each payment is added 60 days before it is due. Later changes here only touch payments that are still to come."
         value={isAutomatic}
-        onChange={setIsAutomatic}
-      />
-      {isAutomatic || facts.last_premium_on ? (
+        onChange={setLegacyAutomatic}
+      />}
+      {(mode === null && isAutomatic) || facts.last_premium_on ? (
         <DateField label="Last premium on" value={facts.last_premium_on} onChange={set("last_premium_on")} optional />
       ) : null}
       <TextField
@@ -246,6 +261,7 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
             : `Leave it empty for the usual ${usualDays} days. ${TEXTS.grace.help}`
         }
       />
+      </>}
       {policy ? <SwitchField label="Active" value={isActive} onChange={setIsActive} /> : null}
 
       {changesPayments ? (

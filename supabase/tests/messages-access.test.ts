@@ -34,7 +34,7 @@ describe.each([
     for (const file of MIGRATIONS) await runInSqlEditor(file);
     const [{ rows }] = await runInSqlEditor(readFile("check-access.sql"));
     const access = rows.map((row) => `${row.name}: ${String(row.access).split(":")[0]}`);
-    expect(access).toHaveLength(89);
+    expect(access).toHaveLength(91);
     expect(access.filter((line) => !line.endsWith(" PROTECTED"))).toEqual(["channel_secrets: SEALED"]);
   });
 

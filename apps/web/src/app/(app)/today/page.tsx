@@ -96,8 +96,8 @@ function FirstSteps() {
       <ol>
         <li>
           <b>Name what you sell</b>
-          <p>Insurance types such as Motor, Health or Life. Every type gets its own pattern.</p>
-          <Link href="/insurance-types/new" className="button button-secondary">Add insurance type</Link>
+          <p>Service types such as Motor, Health or Life. Every type gets its own pattern.</p>
+          <Link href="/insurance-types/new" className="button button-secondary">Add service type</Link>
         </li>
         <li>
           <b>Add a client</b>

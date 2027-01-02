@@ -4,6 +4,7 @@ export type Policy = {
   id: string;
   client_id: string;
   insurance_type_id: string;
+  billing_mode?: "expiry" | "once" | null;
   policy_number?: string | null;
   signed_on?: string | null;
   expires_on?: string | null;
@@ -33,6 +34,7 @@ export type Policy = {
 export type PolicyInput = {
   client_id: string;
   insurance_type_id: string;
+  billing_mode?: "expiry" | "once" | null;
   policy_number?: string | null;
   signed_on?: string | null;
   expires_on?: string | null;

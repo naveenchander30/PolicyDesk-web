@@ -79,7 +79,7 @@ describe("forms", () => {
   describe("policy", () => {
     it("can be added without a premium", async () => {
       render(<PolicyForm client={client} insuranceTypes={[motor]} />);
-      type("Insurance type", motor.id);
+      type("Service type", motor.id);
       await press("Create policy");
 
       expect(api.tables.policies[1]).toMatchObject({ client_id: client.id, premium_amount: null, due_date: null });
@@ -113,21 +113,21 @@ describe("forms", () => {
       expect(api.tables.policies).toMatchObject([{ policy_number: "POL-2", frequency: null }]);
     });
 
-    it("leads to adding an insurance type when there are none", () => {
+    it("leads to adding a service type when there are none", () => {
       render(<PolicyForm client={client} insuranceTypes={[]} />);
-      expect(screen.getByRole("link", { name: "Add an insurance type" })).toHaveAttribute("href", "/insurance-types/new");
+      expect(screen.getByRole("link", { name: "Add a service type" })).toHaveAttribute("href", "/insurance-types/new");
     });
   });
 
   describe.each([
     ["client", "clients", <ClientForm key="c" />, "Create client", { Name: "Asha", Phone: "98765 43210" }, "Name"],
-    ["insurance type", "insurance_types", <InsuranceTypeForm key="t" />, "Create insurance type", { Name: "Motor" }, "Name"],
+    ["service type", "insurance_types", <InsuranceTypeForm key="t" />, "Create service type", { Name: "Motor" }, "Name"],
     [
       "policy",
       "policies",
       <PolicyForm key="p" client={client} insuranceTypes={[motor]} />,
       "Create policy",
-      { "Insurance type": motor.id, "Premium (₹)": "1,500.50" },
+      { "Service type": motor.id, "Premium (₹)": "1,500.50", "Start date": "2027-01-15" },
       "Policy number"
     ],
     [
@@ -168,7 +168,7 @@ describe("forms", () => {
 
   it.each([
     ["client", <ClientForm key="c" client={client} />, "Notes"],
-    ["insurance type", <InsuranceTypeForm key="t" type={motor} />, "Name"],
+    ["service type", <InsuranceTypeForm key="t" type={motor} />, "Name"],
     ["policy", <PolicyForm key="p" client={client} insuranceTypes={[motor]} policy={policy} />, "Policy number"]
   ])("says why a %s was not saved and lets the agent try again", async (_name, form, field) => {
     const button = "Save changes";
@@ -202,7 +202,7 @@ describe("forms", () => {
     expect(api.tables.clients[0]).toMatchObject({ name: "Asha Devi", notes: "Prefers calls", email: "asha@example.test" });
   });
 
-  it("does not rename an insurance type that got another name in the meantime", async () => {
+  it("does not rename a service type that got another name in the meantime", async () => {
     api.tables.insurance_types = [{ ...motor, name: "Car" }];
     render(<InsuranceTypeForm type={motor} />);
     type("Name", "Motor vehicle");

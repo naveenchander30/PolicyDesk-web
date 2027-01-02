@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { changeStart, isOneOff, ONE_OFFS, paymentPlan, serviceChoices } from "@policydesk/shared/services";
 import { dayInIndia } from "@policydesk/shared/dates";
 import { errorMessage } from "@policydesk/shared/errors";
 import { usualGraceDays } from "@policydesk/shared/grace";
@@ -28,7 +29,7 @@ import { Policy, PolicyInput } from "./policy.types";
 import { usePolicyPreview } from "./use-policy-preview";
 
 export interface PolicyFormProps {
-  client: { id: string; name: string };
+  client: { id: string; name: string; customer_id?: string | null };
   insuranceTypes: InsuranceType[];
   insurers?: Insurer[];
   /** The policy to edit. Left out when adding one. */
@@ -41,7 +42,7 @@ export interface PolicyFormProps {
 
 type Problems = PolicyProblems & { insurance_type_id?: string; grace_days?: string; insurer?: string };
 
-const NEW: Partial<PolicyInput> = { frequency: "monthly" };
+const NEW: Partial<PolicyInput> = { frequency: "yearly" };
 
 /** A policy as the form shows it. */
 const factsFrom = (from: Partial<PolicyInput>) => ({
@@ -66,7 +67,10 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
   const [insurerIds] = useState(() => new Map<string, string>());
   const [saver] = useState(() => policy && new RecordSaver<SavedPolicy>(policy, POLICY_RULES));
   const [facts, setFacts] = useState(() => factsFrom(initial));
-  const [isAutomatic, setIsAutomatic] = useState(startsAutomatic || (initial.auto_instalments ?? false));
+  const [legacyAutomatic, setLegacyAutomatic] = useState(startsAutomatic || (initial.auto_instalments ?? false));
+  const once = isOneOff(insuranceTypes, facts.insurance_type_id);
+  const mode = once ? "once" : policy && !policy.billing_mode && !startsAutomatic ? null : "expiry";
+  const isAutomatic = mode ? once || !!facts.premium.trim() || !!policy?.auto_instalments : legacyAutomatic;
   const [insurer, setInsurer] = useState<InsurerChoice>({ id: initial.insurer_id ?? "" });
   const [addsMissed, setAddsMissed] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -81,26 +85,21 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
   const input = {
     insurance_type_id: facts.insurance_type_id,
     policy_number: facts.policy_number.trim() || null,
-    vehicle_number: facts.vehicle_number.trim() || null,
+    vehicle_number: once ? null : facts.vehicle_number.trim() || null,
     premium_amount: parseRupees(facts.premium),
-    due_date: facts.due_date || null,
-    frequency: facts.frequency || null,
-    starts_on: facts.starts_on || null,
-    expires_on: facts.expires_on || null,
-    last_premium_on: facts.last_premium_on || null,
-    grace_days: facts.grace_days.trim() === "" ? null : Number(facts.grace_days),
-    auto_instalments: isAutomatic,
+    ...paymentPlan(facts, mode, isAutomatic),
+    grace_days: once || facts.grace_days.trim() === "" ? null : Number(facts.grace_days),
     status: facts.status
   };
 
   // Payments only change while the policy creates them, or when it stops doing so.
-  const isAsked = (isAutomatic || policy?.auto_instalments) && facts.insurance_type_id && Object.keys(checkPolicy(input)).length === 0;
+  const isAsked = !ONE_OFFS.includes(facts.insurance_type_id) && (isAutomatic || policy?.auto_instalments) && facts.insurance_type_id && Object.keys(checkPolicy(input)).length === 0;
   const { result: preview, error: previewError, isLoading } = usePolicyPreview(
     isAsked
       ? {
           ...(policy ? { id: policy.id } : { client_id: client.id, insurance_type_id: facts.insurance_type_id }),
           premium_amount: input.premium_amount, frequency: input.frequency, due_date: input.due_date, starts_on: input.starts_on,
-          expires_on: input.expires_on, last_premium_on: input.last_premium_on, auto_instalments: isAutomatic, status: input.status
+          billing_mode: mode, expires_on: input.expires_on, last_premium_on: input.last_premium_on, auto_instalments: isAutomatic, status: input.status
         }
       : null,
     previewInstalments
@@ -108,7 +107,7 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
 
   // These decide which rate counts, also for premiums that are paid already.
   const insurerId = "id" in insurer ? insurer.id || null : null;
-  const isOtherRate = policy && (
+  const isOtherRate = policy && !once && (
     input.starts_on !== (policy.starts_on ?? null) || insurerId !== (policy.insurer_id ?? null) || input.insurance_type_id !== policy.insurance_type_id
   );
   const { result: commission, error: commissionError } = usePolicyPreview(
@@ -118,11 +117,17 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
     previewCommission
   );
 
-  const set = (name: keyof typeof facts) => (value: string) => setFacts((before) => ({ ...before, [name]: value }));
+  const set = (name: keyof typeof facts) => (value: string) => setFacts((before) => {
+    if (name === "starts_on" && !once) return { ...before, ...changeStart(before, value) };
+    if (name === "insurance_type_id" && isOneOff(insuranceTypes, value) && !before.starts_on) {
+      return { ...before, [name]: value, starts_on: today };
+    }
+    return { ...before, [name]: value };
+  });
 
   function check(): Problems {
     const found: Problems = { ...checkPolicy(input) };
-    if (!input.insurance_type_id) found.insurance_type_id = "Insurance type is required.";
+    if (!input.insurance_type_id) found.insurance_type_id = "Service type is required.";
     if (facts.premium.trim() && input.premium_amount === null) found.premium_amount = AMOUNT_HELP;
     const { grace_days } = input;
     if (grace_days !== null && !(Number.isInteger(grace_days) && grace_days >= 0 && grace_days <= 365)) found.grace_days = "Enter a number of days, like 30.";
@@ -156,7 +161,7 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
     const facts = factsFrom(now);
     const names = fields.map((field) => (field === "premium_amount" ? "premium" : field));
     setFacts((before) => ({ ...before, ...Object.fromEntries(Object.entries(facts).filter(([name]) => names.includes(name as never))) }));
-    if (fields.includes("auto_instalments")) setIsAutomatic(now.auto_instalments ?? false);
+    if (fields.includes("auto_instalments")) setLegacyAutomatic(now.auto_instalments ?? false);
     if (fields.includes("insurer_id")) setInsurer({ id: now.insurer_id ?? "" });
     setProblems({});
     setError(null);
@@ -174,6 +179,11 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
     setIsSaving(true);
     try {
       const saved = { ...input, insurer_id: await saveInsurer() };
+      if (ONE_OFFS.includes(saved.insurance_type_id)) {
+        const { data, error } = await createBrowserSupabaseClient().rpc("service_type_for", { p_name: saved.insurance_type_id });
+        if (error) throw error;
+        saved.insurance_type_id = data;
+      }
       await (policy && saver
         ? saver.save(recordStore("policies", { id: policy.id }), saved)
         : createPolicyFromBrowser(newPolicyId, {
@@ -197,7 +207,7 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
       {(ids) => <input {...ids} name={name} type="text" autoComplete="off" value={facts[name]} onChange={(e) => set(name)(e.target.value)} disabled={isSaving} />}
     </Field>
   );
-  const day = (name: "due_date" | "starts_on" | "expires_on" | "last_premium_on", label: string, hint?: string) => (
+  const day = (name: "starts_on" | "expires_on" | "last_premium_on", label: string, hint?: string) => (
     <Field label={label} hint={hint} error={problems[name]}>
       {(ids) => <input {...ids} name={name} type="date" value={facts[name]} onChange={(e) => set(name)(e.target.value)} disabled={isSaving} />}
     </Field>
@@ -210,36 +220,37 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
   return (
     <form method="post" onSubmit={handleSubmit} noValidate>
       <h1>{policy ? "Edit policy" : start ? "Renew policy" : "Add policy"}</h1>
-      <p>Client: {client.name}</p>
+      <p>Client: {[client.name, client.customer_id].filter(Boolean).join(" · ")}</p>
 
       {insuranceTypes.length === 0 && (
         <p>
-          A policy needs an insurance type, such as Motor or Health, and there are none yet.{" "}
-          <Link href="/insurance-types/new">Add an insurance type</Link>
+          For insurance, add a type such as Motor or Health.{" "}
+          <Link href="/insurance-types/new">Add a service type</Link>
         </p>
       )}
 
       <SaveProblem error={error} onLoad={loadChange} />
 
-      <Field label="Insurance type" error={problems.insurance_type_id}>
+      <Field label="Service type" error={problems.insurance_type_id}>
         {(ids) => (
           <select {...ids} name="insurance_type_id" value={facts.insurance_type_id} onChange={(e) => set("insurance_type_id")(e.target.value)} disabled={isSaving} required>
             <option value="">Select type...</option>
-            {insuranceTypes.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            {serviceChoices(insuranceTypes).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         )}
       </Field>
       <InsurerField insurers={insurers} value={insurer} onChange={setInsurer} disabled={isSaving} error={problems.insurer} />
-      {text("policy_number", "Policy number", start && "The new one, when the insurer gives a new number.")}
-      {(category === "motor" || category === null || facts.vehicle_number) && text("vehicle_number", "Vehicle number", "Only for motor insurance.")}
+      {text("policy_number", once ? "Reference number" : "Policy number", start && "The new one, when the insurer gives a new number.")}
+      {!once && (category === "motor" || category === null || facts.vehicle_number) && text("vehicle_number", "Vehicle number", "Only for motor insurance.")}
 
       <div className="field-pair">
-        {day("starts_on", "Start date")}
-        {day("expires_on", "End date", "PolicyDesk reminds you 45 days before.")}
+        {day("starts_on", once ? "Service date" : "Start date")}
+        {!once && day("expires_on", "Expires on", "Defaults to one year after the start date.")}
       </div>
 
-      <h2>Premium</h2>
-      <AmountField label="Premium (₹)" name="premium_amount" value={facts.premium} onChange={set("premium")} disabled={isSaving} error={problems.premium_amount} />
+      <h2>{once ? "Payment" : "Premium"}</h2>
+      <AmountField label={once ? "Amount (₹)" : "Premium (₹)"} name="premium_amount" value={facts.premium} onChange={set("premium")} disabled={isSaving} error={problems.premium_amount} />
+      {once ? <p className="field-hint">One payment on the service date.</p> : <>
       <div className="field-pair">
         <Field label="Frequency" error={problems.frequency}>
           {(ids) => (
@@ -249,17 +260,16 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
             </select>
           )}
         </Field>
-        {day("due_date", isAutomatic ? "First instalment due" : "Due date")}
       </div>
 
-      <div className="choices">
+      {mode === null && <div className="choices">
         <label>
-          <input type="checkbox" checked={isAutomatic} onChange={(e) => setIsAutomatic(e.target.checked)} disabled={isSaving} aria-describedby="automatic-hint" />
+          <input type="checkbox" checked={isAutomatic} onChange={(e) => setLegacyAutomatic(e.target.checked)} disabled={isSaving} aria-describedby="automatic-hint" />
           Create the payments for me
         </label>
         <p id="automatic-hint" className="field-hint">Each payment is added 60 days before it is due. Later changes here only touch payments that are still to come.</p>
-      </div>
-      {(isAutomatic || facts.last_premium_on) && day("last_premium_on", "Last premium on", "Only when premiums end before the policy does.")}
+      </div>}
+      {((isAutomatic && mode === null) || facts.last_premium_on) && day("last_premium_on", "Last premium on", "Only when premiums end before the policy does.")}
 
       <Field
         label="Days to pay late"
@@ -278,6 +288,7 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
         )}
       </Field>
 
+      </>}
       {policy && (
         <Field label="Status">
           {(ids) => (
@@ -315,7 +326,7 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
 
       <div className="form-actions">
         <button type="submit" disabled={isSaving}>
-          {isSaving ? "Saving..." : policy ? "Save changes" : "Create policy"}
+          {isSaving ? "Saving..." : policy ? "Save changes" : once ? "Create service" : "Create policy"}
         </button>
         <button type="button" onClick={() => router.push(backTo)}>
           Cancel

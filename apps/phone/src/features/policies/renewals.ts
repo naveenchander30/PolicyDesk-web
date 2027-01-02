@@ -1,3 +1,4 @@
+import { anniversary } from "@policydesk/shared/services";
 import { addDays, dayInIndia } from "@policydesk/shared/dates";
 import { supabase } from "@/lib/supabase";
 import type { Policy, PolicyInput } from "./policy.types";
@@ -48,7 +49,7 @@ export function renewalOf(old: Policy): PolicyInput {
     policy_number: null,
     signed_on: null,
     starts_on: startsOn,
-    expires_on: null,
+    expires_on: startsOn ? anniversary(startsOn) : null,
     premium_amount: old.premium_amount,
     frequency: old.frequency,
     due_date: startsOn,

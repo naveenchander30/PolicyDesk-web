@@ -12,14 +12,14 @@ import { createInsuranceTypeFromBrowser } from "./insurance-type.queries";
 import { InsuranceType } from "./insurance-type.types";
 
 export interface InsuranceTypeFormProps {
-  /** The insurance type to edit. Left out when adding one. */
+  /** The service type to edit. Left out when adding one. */
   type?: InsuranceType;
 }
 
 type SavedType = Pick<InsuranceType, "name" | "category">;
 
 const RULES: RecordRules<SavedType> = {
-  what: "insurance type",
+  what: "service type",
   fields: {
     name: { label: "Name", show: String },
     category: { label: "Kind", show: (category: keyof typeof TEXTS.category) => TEXTS.category[category] ?? category }
@@ -67,7 +67,7 @@ export function InsuranceTypeForm({ type }: InsuranceTypeFormProps) {
 
   return (
     <form method="post" onSubmit={handleSubmit} noValidate>
-      <h1>{type ? `Edit ${type.name}` : "Add insurance type"}</h1>
+      <h1>{type ? `Edit ${type.name}` : "Add service type"}</h1>
 
       <SaveProblem error={error} onLoad={loadChange} />
 
@@ -94,7 +94,7 @@ export function InsuranceTypeForm({ type }: InsuranceTypeFormProps) {
 
       <div className="form-actions">
         <button type="submit" disabled={isSaving}>
-          {isSaving ? "Saving..." : type ? "Save changes" : "Create insurance type"}
+          {isSaving ? "Saving..." : type ? "Save changes" : "Create service type"}
         </button>
         <button type="button" onClick={() => router.push("/insurance-types")}>
           Cancel

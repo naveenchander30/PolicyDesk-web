@@ -1,6 +1,7 @@
 import { TEXTS } from "./texts";
 
 export type PolicyFacts = {
+  billing_mode?: "expiry" | "once" | null;
   premium_amount?: number | null;
   frequency?: string | null;
   /** The first instalment. */
@@ -22,10 +23,12 @@ export function checkPolicy(policy: PolicyFacts): PolicyProblems {
   if (starts_on && expires_on && expires_on < starts_on) problems.expires_on = texts.endBeforeStart;
   if (!policy.auto_instalments) return problems;
 
-  if (!policy.premium_amount) problems.premium_amount = texts.premiumMissing;
+  if (!policy.premium_amount) problems.premium_amount = policy.billing_mode === "once" ? TEXTS.payment.amountMissing : texts.premiumMissing;
   if (!policy.frequency) problems.frequency = texts.frequencyMissing;
-  if (!due_date) problems.due_date = texts.firstDayMissing;
-  else if (expires_on && due_date >= expires_on) problems.due_date = texts.firstDayAfterEnd;
+  if (policy.billing_mode === "once" && !starts_on) problems.starts_on = "Enter the service date.";
+  else if (policy.billing_mode === "expiry" && !expires_on) problems.expires_on = "Enter the expiry date to schedule payments.";
+  else if (!due_date) problems.due_date = texts.firstDayMissing;
+  else if (expires_on && (due_date > expires_on || (!policy.billing_mode && due_date === expires_on))) problems.due_date = texts.firstDayAfterEnd;
   if (due_date && last_premium_on && last_premium_on < due_date) problems.last_premium_on = texts.lastDayBeforeFirst;
   return problems;
 }

@@ -142,7 +142,9 @@ expected_functions (migration, name, takes, owner_expected, anon_expected, users
     ('015', 'take_new_messages', 'text text jsonb', true, true, false),
     ('015', 'take_due_payments', 'text', true, true, false),
     ('015', 'forget_device', 'text uuid', true, true, false),
-    ('016', 'search_payments', 'text text date uuid', false, false, true)
+    ('016', 'search_payments', 'text text date uuid', false, false, true),
+    ('017', 'service_type_for', 'text', false, false, true),
+    ('017', 'company_for', 'text', false, false, true)
 ),
 functions as (
   select

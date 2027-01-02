@@ -121,12 +121,19 @@ $$;
 
 -- How far ahead instalments are created. Yearly ones for the next ten years would
 -- only be in the way.
+-- Keep the upgraded definition when this file is applied again on its own.
+do $upgrade$
+begin
+if to_regprocedure('public.company_for(text)') is null then
 create or replace function public.instalments_until(p_policy public.policies) returns date
 language sql stable
 set search_path = ''
 as $$
   select least(public.india_today() + 60, p_policy.expires_on - 1, p_policy.last_premium_on)
 $$;
+end if;
+end
+$upgrade$;
 
 -- An agent's own payment counts as the instalment when it is due within ten days of
 -- it and has the same amount. Any other amount may be for something else, and must not
@@ -263,6 +270,10 @@ $$;
 -- =========================================================================
 -- 4. When an agent changes the policy, in whichever app
 -- =========================================================================
+-- Keep the upgraded definition when this file is applied again on its own.
+do $upgrade$
+begin
+if to_regprocedure('public.company_for(text)') is null then
 create or replace function public.follow_policy() returns trigger
 language plpgsql
 set search_path = ''
@@ -354,6 +365,9 @@ begin
   return null;
 end
 $$;
+end if;
+end
+$upgrade$;
 
 -- Not for changes that this trigger makes itself.
 create or replace trigger follow_new_policy
@@ -369,6 +383,10 @@ create or replace trigger follow_policy
 
 -- What saving a policy like this would do to its payments. It really saves it, looks,
 -- and takes everything back, so the answer cannot differ from what happens later.
+-- Keep the upgraded definition when this file is applied again on its own.
+do $upgrade$
+begin
+if to_regprocedure('public.company_for(text)') is null then
 create or replace function public.preview_instalments(p_policy jsonb) returns jsonb
 language plpgsql
 set search_path = ''
@@ -455,6 +473,9 @@ begin
   end;
 end
 $$;
+end if;
+end
+$upgrade$;
 
 -- =========================================================================
 -- 5. Policies that end

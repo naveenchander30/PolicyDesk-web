@@ -236,7 +236,7 @@ function FirstSteps() {
   return (
     <View style={styles.column}>
       <GroupHeading title="Three steps to begin" />
-      {step("Name what you sell", "Insurance types such as Motor, Health or Life. Add them in the PolicyDesk web app.")}
+      {step("Name what you sell", "Service types such as Motor, Health or Life. Add them in the PolicyDesk web app.")}
       {step(
         "Add a client",
         "A name and a phone number are enough.",

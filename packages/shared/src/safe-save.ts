@@ -148,6 +148,7 @@ const text = { show: String };
 const guarded = { isGuarded: true };
 
 export type SavedPolicy = {
+  billing_mode?: "expiry" | "once" | null;
   client_id: string;
   insurance_type_id: string;
   policy_number?: string | null;
@@ -169,6 +170,7 @@ export type SavedPolicy = {
 export const POLICY_RULES: RecordRules<SavedPolicy> = {
   what: "policy",
   fields: {
+    billing_mode: { label: "Payment schedule", ...guarded },
     premium_amount: { label: labels.premium, show: formatRupees, ...guarded },
     frequency: { label: labels.frequency, show: (value: keyof typeof TEXTS.frequency) => TEXTS.frequency[value] ?? value, ...guarded },
     due_date: { label: labels.dueDate, ...day, ...guarded },

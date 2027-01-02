@@ -71,25 +71,28 @@ type FactsProps = { policy: PolicyWithPayments; changes: ReturnType<typeof usePa
 function PolicyFacts({ policy, changes }: FactsProps) {
   const navigation = useAppNavigation<"PolicyDetail">();
   const { id } = policy;
+  const once = policy.billing_mode === "once";
 
   return (
     <View>
-      <Text variant="title" accessibilityRole="header">{`Policy ${policy.policy_number ?? "(no number)"}`}</Text>
+      <Text variant="title" accessibilityRole="header">{once ? policy.insurance_types.name : `Policy ${policy.policy_number ?? "(no number)"}`}</Text>
       <PolicyDrawing policy={policy} draws />
-      <GraceNote policy={policy} />
+      {!once && <GraceNote policy={policy} />}
       <View style={styles.actions}>
         <Button title="Add payment" onPress={() => navigation.navigate("PaymentCreate", { policyId: id })} />
         <Button title="Edit" onPress={() => navigation.navigate("PolicyEdit", { id })} isQuiet />
       </View>
       <View style={styles.facts}>
         <Fact label="Client" value={policy.clients.name} />
-        <Fact label="Insurance type" value={policy.insurance_types.name} />
-        <Fact label="Premium" value={formatRupees(policy.premium_amount)} />
-        {policy.frequency ? <Fact label="Frequency" value={frequencyInWords(policy.frequency)} /> : null}
-        {policy.auto_instalments ? <Fact label="Payments" value="created for you, 60 days before each is due" /> : null}
-        {policy.starts_on ? <Fact label="Starts" value={formatDate(policy.starts_on)} /> : null}
-        <Fact label="Signed" value={formatDate(policy.signed_on)} />
-        <Fact label="Expires" value={formatDate(policy.expires_on)} />
+        <Fact label="Service type" value={policy.insurance_types.name} />
+        {policy.clients.customer_id && <Fact label="Customer ID" value={policy.clients.customer_id} />}
+        {policy.insurers?.name && <Fact label="Company" value={policy.insurers.name} />}
+        {once && policy.policy_number && <Fact label="Reference" value={policy.policy_number} />}
+        <Fact label={once ? "Amount" : "Premium"} value={formatRupees(policy.premium_amount)} />
+        {policy.frequency && !once ? <Fact label="Frequency" value={frequencyInWords(policy.frequency)} /> : null}
+        {policy.auto_instalments ? <Fact label="Payments" value={once ? "One payment" : "Created automatically"} /> : null}
+        {policy.starts_on ? <Fact label={once ? "Service date" : "Starts"} value={formatDate(policy.starts_on)} /> : null}
+        {!once && <Fact label="Expires" value={formatDate(policy.expires_on)} />}
         <Fact label="Status" value={TEXTS.policyStatus[policy.status]} />
       </View>
       {policy.missed_from ? (

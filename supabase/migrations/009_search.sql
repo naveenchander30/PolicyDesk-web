@@ -53,6 +53,10 @@ create index if not exists idx_policies_search on public.policies (owner_id, sea
 -- Clients that fit, with the policies that fit. First whatever contains the whole
 -- search, so that "KA 01 AB 1234" finds this number only. When nothing does, every
 -- word has to be somewhere, so that "Rao Asha" finds Asha Rao.
+-- Keep the upgraded definition when this file is applied again on its own.
+do $upgrade$
+begin
+if to_regprocedure('public.search_payments(text,text,date,uuid)') is null then
 create or replace function public.search_clients(p_query text, p_limit integer default 20)
 returns table (id uuid, name text, phone text, email text, policies jsonb, total bigint)
 language plpgsql stable
@@ -111,6 +115,9 @@ begin
     limit least(greatest(p_limit, 1), 100);
 end
 $$;
+end if;
+end
+$upgrade$;
 
 revoke all on function public.search_key(text), public.search_clients(text, integer) from public, anon, authenticated;
 grant execute on function public.search_key(text), public.search_clients(text, integer) to authenticated;

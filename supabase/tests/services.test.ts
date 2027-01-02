@@ -26,3 +26,33 @@ it("keeps customer IDs unique per agent and filters all payment pages before ret
   expect(await asB(sql, ["ab0007"])).toEqual([]);
   await expect(publicKey(sql, ["ab0007"])).rejects.toMatchObject({ code: "42501" });
 });
+
+it("creates the full term, keeps the expiry payment on edits, and leaves paid and part-paid dates alone", async () => {
+  const [ids] = await asA("select c.id client_id, t.id insurance_type_id from clients c, insurance_types t");
+  const policy = { ...ids, premium_amount: 900, starts_on: "2027-01-31", expires_on: "2028-01-31",
+    due_date: "2027-02-28", billing_mode: "expiry", frequency: "monthly", auto_instalments: true };
+  const [{ preview }] = await asA("select preview_instalments($1)->'added' preview", [policy]);
+  expect(preview).toHaveLength(12);
+  expect(preview).toContainEqual({ due_date: "2028-01-31", amount_due: 900 });
+  expect(preview).toContainEqual({ due_date: "2027-03-31", amount_due: 900 });
+  expect(await asA("select id from payments")).toHaveLength(0);
+  await asA(`insert into policies (client_id,insurance_type_id,premium_amount,starts_on,expires_on,due_date,billing_mode,frequency,auto_instalments)
+    select c.id,t.id,900,'2027-01-31','2028-01-31','2027-02-28','expiry','monthly',true from clients c,insurance_types t`);
+  await asA("update payments set amount_paid = 50 where due_date='2027-03-31'");
+  await asA("update policies set premium_amount = 950");
+  await asA("select ensure_instalments()");
+  expect(await asA("select id from payments")).toHaveLength(12);
+  expect(await asA("select amount_due::int from payments where amount_paid = 50")).toEqual([{ amount_due: 900 }]);
+});
+
+it("adds just one payment for a ticket, without an insurance renewal or commission", async () => {
+  await asA(`insert into policies (client_id,insurance_type_id,insurer_id,premium_amount,due_date,billing_mode,frequency,auto_instalments)
+    select id,service_type_for('Train ticket'),company_for('Sun Cover'),900,'2028-01-01','once','single',true from clients`);
+  await asA("select service_type_for('Train ticket'),company_for('Sun-Cover')");
+  expect(await asA("select id from insurers")).toHaveLength(1);
+  expect(await asA("select id from insurance_types where name = 'Train ticket'")).toHaveLength(1);
+  expect(await asA("select due_date::text from payments")).toEqual([{ due_date: "2028-01-01" }]);
+  await asA("update payments set status = 'paid', paid_on='2027-01-01', amount_paid=amount_due");
+  expect(await asA("select * from commission_gaps('2027-01-01','2028-01-01')")).toHaveLength(0);
+  expect(await asA("select * from open_renewals('2027-01-01','2028-01-01')")).toHaveLength(0);
+});

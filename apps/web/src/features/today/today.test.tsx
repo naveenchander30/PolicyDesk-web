@@ -172,7 +172,7 @@ describe("Today", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("No clients yet");
     expect(screen.getByRole("link", { name: "Add client" })).toHaveAttribute("href", "/clients/new");
-    expect(screen.getByRole("link", { name: "Add insurance type" })).toHaveAttribute("href", "/insurance-types/new");
+    expect(screen.getByRole("link", { name: "Add service type" })).toHaveAttribute("href", "/insurance-types/new");
   });
 
   it("says so when no payment is coming up", async () => {

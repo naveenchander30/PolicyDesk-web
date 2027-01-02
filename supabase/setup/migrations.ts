@@ -30,7 +30,8 @@ const SIGNS: Record<string, string> = {
   "013": "obj_description(to_regprocedure('public.ensure_instalments()')) is not null",
   "014": rule("imports", "imports_layouts_is_list"),
   "015": "to_regprocedure('public.forget_device(text, uuid)') is not null",
-  "016": column("clients", "customer_id")
+  "016": column("clients", "customer_id"),
+  "017": column("policies", "billing_mode")
 };
 
 export type Migration = { number: string; title: string; sql: string };

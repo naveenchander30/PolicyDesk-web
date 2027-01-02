@@ -1,4 +1,3 @@
-import { formatDate } from "@policydesk/shared/dates";
 import { formatRupees } from "@policydesk/shared/money";
 import { Policy, PolicyWithDetails } from "./policy.types";
 
@@ -7,8 +6,7 @@ export function policyLabel(policy: Pick<PolicyWithDetails, "policy_number" | "i
   return `${policy.insurance_types.name} ${policy.policy_number ?? "(no number)"}`;
 }
 
-/** "Premium ₹12,000, signed 15 Dec 2025", which tells policies without a number apart. */
-export function policyDetail(policy: Policy): string {
-  const signed = policy.signed_on ? `, signed ${formatDate(policy.signed_on)}` : "";
-  return `Premium ${formatRupees(policy.premium_amount)}${signed}`;
+/** Company and amount help tell unnumbered records apart. */
+export function policyDetail(policy: Policy & Partial<PolicyWithDetails>): string {
+  return [policy.clients?.customer_id, policy.insurers?.name, formatRupees(policy.premium_amount)].filter(Boolean).join(" · ");
 }
