@@ -9,7 +9,7 @@ import type { WrittenCell, WrittenTable } from "@/lib/tables/table";
 import { writeXlsx } from "@/lib/tables/xlsx";
 
 type Text = string | null;
-type ClientRow = { id: string; name: string; phone: string; email: Text; notes: Text };
+type ClientRow = { id: string; customer_id: Text; name: string; phone: string; email: Text; notes: Text };
 type PolicyRow = {
   id: string; policy_number: Text; vehicle_number: Text; signed_on: Text; starts_on: Text; expires_on: Text; last_premium_on: Text; premium_amount: number | null;
   frequency: keyof typeof TEXTS.frequency | null; due_date: Text; status: keyof typeof TEXTS.policyStatus | null;
@@ -59,18 +59,19 @@ const CELLS = {
   })
 };
 
-function table<Row>(kind: ImportKind, rows: Row[], cellsOf: (row: Row) => Partial<Record<Field, WrittenCell>>): WrittenTable {
+function table<Row>(kind: ImportKind, rows: Row[], cellsOf: (row: Row) => Partial<Record<Field, WrittenCell>>, clientOf: (row: Row) => ClientRow): WrittenTable {
   return {
     name: kind[0].toUpperCase() + kind.slice(1),
-    headings: FIELDS[kind].map((field) => TEXTS.importFields[field]),
+    // The agent's own customer ID is only for reading here. The import does not take it back.
+    headings: [...FIELDS[kind].map((field) => TEXTS.importFields[field]), TEXTS.services.customerId],
     rows: rows.map((row) => {
       const cells = cellsOf(row);
-      return FIELDS[kind].map((field) => cells[field] ?? null);
+      return [...FIELDS[kind].map((field) => cells[field] ?? null), clientOf(row).customer_id];
     })
   };
 }
 
-const CLIENT = "id, name, phone, email, notes";
+const CLIENT = "id, customer_id, name, phone, email, notes";
 
 /** Everything of an agent, or of one client, in tables that the import reads back. */
 export async function exportTables(
@@ -83,19 +84,19 @@ export async function exportTables(
       table("clients", await fetchAllRows<ClientRow>((from, to) => {
         const query = supabase.from("clients").select(CLIENT, { count: "exact" });
         return (clientId ? query.eq("id", clientId) : query).order("name").order("id").range(from, to);
-      }), CELLS.clients),
+      }), CELLS.clients, (client) => client),
     policies: async () =>
       table("policies", await fetchAllRows<PolicyRow>((from, to) => {
         const query = supabase.from("policies").select(`*, clients(${CLIENT}), insurance_types(name), insurers(name)`, { count: "exact" });
         return (clientId ? query.eq("client_id", clientId) : query).order("created_at").order("id").range(from, to);
-      }), CELLS.policies),
+      }), CELLS.policies, (policy) => policy.clients),
     payments: async () =>
       table("payments", await fetchAllRows<PaymentRow>((from, to) => {
         const query = supabase
           .from("payments")
           .select(`*, policies!inner(id, policy_number, clients(${CLIENT}), insurance_types(name))`, { count: "exact" });
         return (clientId ? query.eq("policies.client_id", clientId) : query).order("due_date").order("id").range(from, to);
-      }), CELLS.payments)
+      }), CELLS.payments, (payment) => payment.policies.clients)
   };
   // One after the other: when one cannot be read, the rest is not asked for.
   const tables: WrittenTable[] = [];
