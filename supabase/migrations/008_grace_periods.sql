@@ -15,7 +15,8 @@ lock table public.insurance_types, public.policies in access exclusive mode;
 alter table public.insurance_types add column if not exists category text;
 alter table public.insurance_types drop constraint if exists insurance_types_category_check;
 alter table public.insurance_types add constraint insurance_types_category_check
-  check (category in ('life', 'health', 'motor', 'other'));
+  -- 'service' comes with 017. It is here so that this file can be applied again.
+  check (category in ('life', 'health', 'motor', 'other', 'service'));
 
 -- Days after the due date. Empty means the usual rule for the kind and the frequency.
 alter table public.policies add column if not exists grace_days smallint;

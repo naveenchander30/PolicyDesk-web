@@ -63,3 +63,16 @@ it("adds just one payment for a ticket, without an insurance renewal or commissi
   expect(await asA("select * from commission_gaps('2027-01-01','2028-01-01')")).toHaveLength(0);
   expect(await asA("select * from open_renewals('2027-01-01','2028-01-01')")).toHaveLength(0);
 });
+
+it("asks for the next premium when the dates of a paid policy move on by a year, but not when they are corrected", async () => {
+  await asA(`insert into policies (client_id,insurance_type_id,premium_amount,starts_on,expires_on,due_date,billing_mode,frequency,auto_instalments)
+    select c.id,t.id,900,'2026-01-02','2027-01-02','2027-01-02','expiry','yearly',true from clients c,insurance_types t`);
+  await asA("update payments set status='paid', amount_paid=900, paid_on='2027-01-01'");
+  const days = async () => (await asA("select due_date::text from payments order by due_date")).map((row) => row.due_date);
+  await asA("update policies set starts_on='2026-02-20', expires_on='2027-02-20', due_date='2027-02-20'");
+  expect(await days()).toEqual(["2027-01-02"]);
+  await asA("update policies set starts_on='2027-01-02', expires_on='2028-01-02', due_date='2028-01-02'");
+  expect(await days()).toEqual(["2027-01-02", "2028-01-02"]);
+  await asA("select ensure_instalments()");
+  expect(await days()).toHaveLength(2);
+});

@@ -180,7 +180,7 @@ export const TEXTS = {
     empty: "This file is empty.",
     policyGone: "This policy was deleted in the meantime, so the file was not kept."
   },
-  category: { life: "Life", health: "Health", motor: "Motor", other: "Other" },
+  category: { life: "Life", health: "Health", motor: "Motor", other: "Other insurance", service: "One-time service" },
   policyStatus: { active: "Active", inactive: "Inactive" },
   paymentStatus: { paid: "Paid", pending: "Unpaid" },
   importFields: {

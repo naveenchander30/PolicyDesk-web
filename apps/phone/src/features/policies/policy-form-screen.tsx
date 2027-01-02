@@ -94,6 +94,8 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
   const [renewal] = useState(() => renewed && renewalOf(renewed));
   // The screen reads the policy again whenever the agent comes back to it. The form stays at what it was opened with.
   const [saver] = useState(() => policy && new RecordSaver<SavedPolicy>(policy, POLICY_RULES));
+  // What is saved about the payments, so that an edit of something else leaves their days alone.
+  const [schedule, setSchedule] = useState<Partial<SavedPolicy> | null>(policy ?? null);
   const start = policy ?? renewal;
   const [facts, setFacts] = useState(() => factsFrom(start ?? { client_id: forClientId, frequency: "yearly" }));
   const [company, setCompany] = useState((policy ?? renewed)?.insurers?.name ?? "");
@@ -122,7 +124,7 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
     insurance_type_id: facts.insurance_type_id,
     policy_number: facts.policy_number.trim() || null,
     premium_amount: parseRupees(facts.premium),
-    ...paymentPlan(facts, mode, isAutomatic),
+    ...paymentPlan(facts, mode, isAutomatic, schedule),
     signed_on: policy?.signed_on ?? null,
     grace_days: !once && facts.grace_days.trim() ? Number(facts.grace_days) : null,
     status: isActive ? "active" : "inactive",
@@ -170,6 +172,7 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
   function loadChange(change: ChangedMeanwhile<SavedPolicy>) {
     const { now, fields } = change;
     saver?.load(change);
+    setSchedule(now);
     const names: string[] = fields.map((field) => (field === "premium_amount" ? "premium" : field));
     const changed = Object.entries(factsFrom(now)).filter(([name]) => names.includes(name));
     setFacts((before) => ({ ...before, ...Object.fromEntries(changed) }));

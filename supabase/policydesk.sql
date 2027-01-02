@@ -2591,7 +2591,8 @@ lock table public.insurance_types, public.policies in access exclusive mode;
 alter table public.insurance_types add column if not exists category text;
 alter table public.insurance_types drop constraint if exists insurance_types_category_check;
 alter table public.insurance_types add constraint insurance_types_category_check
-  check (category in ('life', 'health', 'motor', 'other'));
+  -- 'service' comes with 017. It is here so that this file can be applied again.
+  check (category in ('life', 'health', 'motor', 'other', 'service'));
 
 -- Days after the due date. Empty means the usual rule for the kind and the frequency.
 alter table public.policies add column if not exists grace_days smallint;
@@ -3773,6 +3774,11 @@ $$;
 alter table public.policies add column if not exists billing_mode text
   check (billing_mode in ('expiry', 'once'));
 
+-- Tickets and the like. Policies of these types have one payment, on the service date.
+alter table public.insurance_types drop constraint if exists insurance_types_category_check;
+alter table public.insurance_types add constraint insurance_types_category_check
+  check (category in ('life', 'health', 'motor', 'other', 'service'));
+
 -- Filter before paging, including on the phone. Pass the last seen payment to continue a list.
 create or replace function public.search_payments(p_query text, p_view text, p_after date default null, p_id uuid default null)
 returns table (id uuid, policy_id uuid, amount_due numeric, amount_paid numeric, paid_on date,
@@ -3835,7 +3841,7 @@ begin
   select id into service from public.insurance_types
     where owner_id = auth.uid() and lower(btrim(name)) = lower(p_name) order by id limit 1;
   if service is null then
-    insert into public.insurance_types(name, category) values (p_name, 'other') returning id into service;
+    insert into public.insurance_types(name, category) values (p_name, 'service') returning id into service;
   end if;
   return service;
 end
@@ -3927,8 +3933,13 @@ begin
       -- moves the days, but does not ask again for a time that already had its instalment.
       select max(a.instalment_on) into latest from public.payments a where a.policy_id = new.id;
       start_from := new.due_date;
-      if single_charge and latest is not null then
-        -- A receipt already exists. Moving the service or expiry cannot create a second charge.
+      if new.billing_mode = 'expiry' then
+        -- Corrected dates must not ask twice for the same time. Dates that moved on by a
+        -- whole term are a renewal, and do need their own payment.
+        start_from := greatest(new.due_date, (latest + make_interval(
+          months => coalesce(public.months_between_instalments(new.frequency), 12)) - interval '10 days')::date);
+      elsif single_charge and latest is not null then
+        -- A receipt already exists. Moving the service cannot create a second charge.
         start_from := new.due_date + 1;
       elsif new.due_date <= latest then
         start_from := latest + coalesce(make_interval(months => public.months_between_instalments(new.frequency)) - interval '10 days', '1 day');

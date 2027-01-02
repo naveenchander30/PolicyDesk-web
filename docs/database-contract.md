@@ -93,7 +93,7 @@ Stores agent-defined policy categories.
 - `id`
 - `owner_id`
 - `name`: required
-- `category`: `life`, `health`, `motor`, `other` or empty. It decides which usual
+- `category`: `life`, `health`, `motor`, `other`, `service` (one payment, no renewal) or empty. It decides which usual
   grace period applies. The database fills it in for new types with a name that
   leaves no doubt, such as "Term life", and again when such a type gets another name.
   Otherwise the agent chooses, and that choice stays

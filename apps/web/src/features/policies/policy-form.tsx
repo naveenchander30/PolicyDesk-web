@@ -66,6 +66,8 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
   // One id for each name, because a name can be corrected after a try whose answer was lost.
   const [insurerIds] = useState(() => new Map<string, string>());
   const [saver] = useState(() => policy && new RecordSaver<SavedPolicy>(policy, POLICY_RULES));
+  // What is saved about the payments, so that an edit of something else leaves their days alone.
+  const [schedule, setSchedule] = useState<Partial<SavedPolicy> | null>(policy ?? null);
   const [facts, setFacts] = useState(() => factsFrom(initial));
   const [legacyAutomatic, setLegacyAutomatic] = useState(startsAutomatic || (initial.auto_instalments ?? false));
   const once = policy && policy.insurance_type_id === facts.insurance_type_id
@@ -89,7 +91,7 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
     policy_number: facts.policy_number.trim() || null,
     vehicle_number: once ? null : facts.vehicle_number.trim() || null,
     premium_amount: parseRupees(facts.premium),
-    ...paymentPlan(facts, mode, isAutomatic),
+    ...paymentPlan(facts, mode, isAutomatic, schedule),
     grace_days: once || facts.grace_days.trim() === "" ? null : Number(facts.grace_days),
     status: facts.status
   };
@@ -164,6 +166,7 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
   function loadChange(change: ChangedMeanwhile<SavedPolicy>) {
     const { now, fields } = change;
     saver?.load(change);
+    setSchedule(now);
     const facts = factsFrom(now);
     const names = fields.map((field) => (field === "premium_amount" ? "premium" : field));
     setFacts((before) => ({ ...before, ...Object.fromEntries(Object.entries(facts).filter(([name]) => names.includes(name as never))) }));

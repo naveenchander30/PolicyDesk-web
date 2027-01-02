@@ -58,10 +58,10 @@ describe("instalments", () => {
     await pickDay("Starts on", "2026-11-05");
     expect(screen.getByLabelText("Expires on: 5 Nov 2027")).toBeTruthy();
     await pass(1);
-    expect(asked().at(-1)?.body).toMatchObject({ p_policy: { client_id: "c1", insurance_type_id: "t1", due_date: "2026-12-05" } });
+    expect(asked().at(-1)?.body).toMatchObject({ p_policy: { client_id: "c1", insurance_type_id: "t1", due_date: "2027-01-05" } });
     expect(screen.getByText("Adds 2 payments: ₹1,000 due 5 Dec 2026 and 5 Jan 2027.")).toBeTruthy();
     await press("Create policy");
-    expect(sentWith("POST")[0].body).toMatchObject({ auto_instalments: true, due_date: "2026-12-05", frequency: "monthly" });
+    expect(sentWith("POST")[0].body).toMatchObject({ auto_instalments: true, due_date: "2027-01-05", frequency: "monthly" });
   });
 
   it("asks what a change would do, and says so in words", async () => {
@@ -415,7 +415,7 @@ describe("policies that end", () => {
     type("Policy number", "POL-2");
     await press("Create policy");
     expect(sentWith("POST")[0].body).toMatchObject({
-      renews_policy_id: "p1", policy_number: "POL-2", starts_on: "2027-01-11", due_date: "2027-02-11", expires_on: "2028-01-11",
+      renews_policy_id: "p1", policy_number: "POL-2", starts_on: "2027-01-11", due_date: "2027-02-10", expires_on: "2028-01-10",
       premium_amount: 1000, auto_instalments: true, status: "active", insurer_id: "i1", vehicle_number: "KA 01 AB 1234",
     });
     expect(screen.getByText("Ends on 10 Jan 2027")).toBeTruthy();

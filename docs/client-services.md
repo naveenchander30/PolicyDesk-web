@@ -11,10 +11,16 @@ Choose **Add client** and enter the name and phone number. Use **Customer ID** f
 Open the client and choose **Add policy**. On the phone you can also start from the centre **+**. Choose a **Service type** and enter the company name if needed.
 
 - For insurance, enter the start date and premium. **Expires on** defaults to the same day next year, or 28 February after leap day. You can change it. The default frequency is **Yearly**. For a one-year policy the payment falls on expiry. For monthly, quarterly or half-yearly payments, enter the amount for each instalment. The schedule counts back from expiry.
+- For a policy that has run for years already, such as an old life policy, enter its real start and expiry. Payments begin with the next one from today. Past ones are not added. If an earlier one is still open, use **Add payment** on the policy.
 - For **Train ticket**, **Darshan ticket**, **Visa** or **Passport**, enter the amount and a service date. The service date defaults to today and is the day payment is needed. A reference number is optional. This creates one payment, with no insurance commission or renewal.
+- For anything else that is paid once, such as a flight ticket, add a service type in the web app under **Service types** and choose the kind **One-time service**. It then works like the four above, also on the phone.
 - A policy saved without a premium has no automatic charge until you enter an amount and expiry. Older policies keep their existing schedules. Signing dates already on file stay in the database.
 
 Use **Policies** or **Payments** to search by customer ID, name, company, type or reference number. For long terms PolicyDesk creates instalments up to five years ahead and adds later ones as time passes.
+
+## Renew a policy
+
+Use **Renew** when it is offered, 45 days before expiry. The new policy starts the day after the old one ends and expires on the same day a year later. You can also move the start and expiry of the same policy on by a year. The payment for the new year is then added, and last year's stays as it was.
 
 ## Record money received
 
