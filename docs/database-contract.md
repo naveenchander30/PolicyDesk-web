@@ -26,6 +26,8 @@ The database enforces this, so the apps do not filter by owner.
 ## Payments
 
 - `status` is `pending` or `paid`, nothing else.
+- A part payment increases `amount_paid` and keeps the row pending. The balance is the difference in paise. The final receipt sets the paid total and the date of settlement. Both apps compare the original payment facts before writing.
+- `search_payments` applies the view and search before pagination. A date and ID continue a phone list.
 - A paid payment has an `amount_paid` above zero and a `paid_on` date. Marking a
   payment as paid therefore sends `status`, `amount_paid` and `paid_on` together.
 - `amount_due` and a policy's `premium_amount` are above zero, or empty.
@@ -52,7 +54,7 @@ from midnight.
 
 ## `clients`
 
-Stores one customer/person.
+Stores one customer/person. Migration 016 adds the optional `customer_id`, a trimmed text reference of up to 80 characters, unique per owner ignoring case. The internal UUID remains the record key.
 
 - `id`
 - `owner_id`
@@ -109,7 +111,8 @@ Stores one insurance policy of one client.
 - `client_id`: required
 - `insurance_type_id`: required
 - `policy_number`
-- `signed_on`
+- `signed_on` is retained for earlier records
+- `billing_mode` is null for older schedules, `expiry` for new policies or `once` for one-off services. Migration 017 adds the column, `company_for` and `service_type_for`.
 - `expires_on`
 - `premium_amount`
 - `due_date`
@@ -138,19 +141,20 @@ With `auto_instalments` on, a policy needs a premium, a frequency and a
 `due_date`, which is then the first instalment. The database creates the payments,
 whichever app saves the policy:
 
-- everything that is due, and the next 60 days. More are created when an app calls
+- For `once`, create one payment on the service date. For `expiry`, include the expiry day and create up to five years ahead. A correction to an unpaid single charge can move it in place. An entry with money received is preserved.
+- For older schedules, create everything that is due and the next 60 days. More are created when an app calls
   `ensure_instalments()`, and every night where the extension `pg_cron` is switched
   on. Every app calls it once when it is opened. Calling it often or at the same
   time adds nothing. One call creates about 300 payments at most, so call it again until
   it answers 0.
 - the day of the month stays, and shorter months use their last day: 31 January,
   28 February, 31 March.
-- none on or after `expires_on`, and none after `last_premium_on`.
+- Older schedules exclude `expires_on`. All schedules respect `last_premium_on`.
 - none where the agent already has a payment with the same amount due within ten days
   of it. A payment with another amount does not count, and the preview mentions it.
 - none again for one that was deleted.
 
-A changed premium, frequency, first day, end or status affects only instalments
+On an older schedule, a changed premium, frequency, first day, end or status affects only instalments
 after today that are not paid, not even in part. A new frequency begins with the
 next premium of the old one, and `due_date` moves there. So read a policy again
 after saving it.
@@ -338,3 +342,9 @@ Whoever sends a template or a reminder must check
 
 WhatsApp API tokens must stay in backend-only configuration. Browser and mobile
 clients must never contain those secrets.
+
+## Scheduled payment reminders
+
+Migration 018 adds a hash of the server's reminder key and the opted-in number to `channel_connections`. The generated `automatic_reminders` flag requires that number to match the connected number. The default is off.
+
+The server calls `scheduled_reminders` with its key to get permitted payments due ten days from today in India. `start_scheduled_reminder` checks the group again under a lock and records pending messages and reminder logs atomically. Delivery rechecks the same group. `finish_scheduled_reminder` records the outcome. A lost acknowledgement leaves the claim in place to avoid a second send.

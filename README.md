@@ -13,11 +13,13 @@ The desk of an insurance agent in India: every client, policy and premium in one
 
 ## What it does
 
+**Enter a client by hand.** [The client services guide](docs/client-services.md) covers customer IDs, company search, insurance, tickets, visas, passports and recording a full or part payment.
+
 **See who to call first.** Today lists the late premiums, how many days are left to pay them, and what is due in the next 30 days. One click marks a payment as paid.
 
 ![Today: the money that is late, and the days on which more is due](docs/images/today.png)
 
-**Remind everyone at once.** PolicyDesk finds the clients whose payment is late or due within 7 days and shows you who gets what. One click sends each of them their own WhatsApp message, with their policy, the amount and the date. Anyone you reminded in the last 3 days, or who has not agreed to messages, is left out.
+**Remind everyone at once.** In WhatsApp settings you can enable automatic reminders for the day ten days before payment. For a manual batch, PolicyDesk finds the clients whose payment is late or due within 10 days and shows you who gets what. One click sends each of them their own WhatsApp message, with their policy, the amount and the date. Anyone you reminded in the last 3 days, or who has not agreed to messages, is left out.
 
 **Answer in the same place.** Replies arrive next to the client's open payments. You write as you do in WhatsApp, and see when a message was read. Notifications tell you about new messages, and each morning about payments.
 
