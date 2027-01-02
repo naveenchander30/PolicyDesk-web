@@ -57,7 +57,7 @@ export type PolicyInput = {
 export type PolicyWithDetails = Policy & {
   insurance_types: { name: string; category?: string | null };
   insurers?: { name: string } | null;
-  clients: { id: string; name: string };
+  clients: { id: string; name: string; customer_id?: string | null };
 };
 
 export type PolicyWithHistory = PolicyWithDetails & { payments: Payment[] };

@@ -6,14 +6,14 @@ import type { Payment } from "@/features/payments/payment.types";
 import { supabase } from "@/lib/supabase";
 import type { Client } from "./client.types";
 
-type ListedClient = Pick<Client, "id" | "name" | "phone" | "email"> & {
+type ListedClient = Pick<Client, "id" | "name" | "phone" | "customer_id" | "email"> & {
   policies: {
     policy_number: string | null;
     payments: Pick<Payment, "status" | "due_date" | "amount_due" | "amount_paid">[];
   }[];
 };
 
-export type ClientRow = Pick<Client, "id" | "name" | "phone" | "email"> & {
+export type ClientRow = Pick<Client, "id" | "name" | "phone" | "customer_id" | "email"> & {
   policyNumbers: string[];
   hasPolicy: boolean;
   /** What is late, or else what is due next. Null when nothing is open. */
@@ -26,7 +26,7 @@ export async function fetchClientRows(signal: AbortSignal): Promise<ClientRow[]>
     (from, to) =>
       supabase
         .from("clients")
-        .select("id, name, phone, email, policies(policy_number, payments(status, due_date, amount_due, amount_paid))")
+        .select("id, name, phone, customer_id, email, policies(policy_number, payments(status, due_date, amount_due, amount_paid))")
         .neq("policies.payments.status", "paid")
         .order("name")
         .order("id")

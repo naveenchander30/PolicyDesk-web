@@ -4,13 +4,14 @@ import type { Policy } from "@/features/policies/policy.types";
 export interface Client {
   id: string;
   name: string;
+  customer_id?: string | null;
   phone: string;
   email: string | null;
   notes: string | null;
   created_at: string;
 }
 
-export type ClientInput = Pick<Client, "name" | "phone" | "email" | "notes">;
+export type ClientInput = Pick<Client, "name" | "customer_id" | "phone" | "email" | "notes">;
 
 /** Put together in the web app. */
 export interface Family {

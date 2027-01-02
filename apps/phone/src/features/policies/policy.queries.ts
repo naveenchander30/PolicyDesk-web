@@ -10,7 +10,7 @@ export function fetchPolicies(signal: AbortSignal): Promise<PolicyWithDetails[]>
     (from, to) =>
       supabase
         .from("policies")
-        .select("*, insurance_types(name, category), clients(name)")
+        .select("*, insurance_types(name, category), clients(name, customer_id), insurers(name)")
         .order("created_at", { ascending: false })
         .order("id")
         .range(from, to),
@@ -21,7 +21,7 @@ export function fetchPolicies(signal: AbortSignal): Promise<PolicyWithDetails[]>
 export async function fetchPolicy(id: string, signal: AbortSignal): Promise<PolicyWithPayments> {
   const { data, error } = await supabase
     .from("policies")
-    .select("*, insurance_types(name, category), clients(name), payments(*)")
+    .select("*, insurance_types(name, category), clients(name, customer_id), insurers(name), payments(*)")
     .eq("id", id)
     .order("due_date", { referencedTable: "payments", ascending: false, nullsFirst: false })
     .order("id", { referencedTable: "payments" })

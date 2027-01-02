@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ListSearch } from "@/components/list-search";
+import { addressOf, oneText } from "@/lib/list-page";
 import { Loading } from "@/components/loading";
 import { PaymentResults } from "@/features/payments/payment-results";
 import { PaymentView } from "@/features/payments/payment.types";
@@ -17,10 +19,11 @@ export const metadata: Metadata = { title: "Payments" };
 export default async function PaymentsPage({
   searchParams
 }: {
-  searchParams: Promise<{ view?: string | string[]; page?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; view?: string | string[]; page?: string | string[] }>;
 }) {
   const params = await searchParams;
   const { view } = VIEWS.find((v) => v.view === params.view) ?? VIEWS[0];
+  const query = oneText(params.q);
   const page = pageNumber(params.page);
 
   return (
@@ -31,15 +34,16 @@ export default async function PaymentsPage({
 
       <nav className="view-tabs" aria-label="Payment views">
         {VIEWS.map((v) => (
-          <Link key={v.view} href={`/payments?view=${v.view}`} aria-current={v.view === view ? "page" : undefined}>
+          <Link key={v.view} href={addressOf("/payments", { view: v.view, q: query })} aria-current={v.view === view ? "page" : undefined}>
             {v.label}
           </Link>
         ))}
       </nav>
 
+      <div className="list-toolbar"><ListSearch label="Search customer ID, name, company or service" /></div>
       {/* With a new key, another view or page shows "Loading..." instead of leaving the old rows on screen. */}
-      <Suspense key={`${view} ${page}`} fallback={<Loading />}>
-        <PaymentResults view={view} page={page} />
+      <Suspense key={`${view} ${page} ${query}`} fallback={<Loading />}>
+        <PaymentResults query={query} view={view} page={page} />
       </Suspense>
     </div>
   );

@@ -33,6 +33,10 @@ const DATABASE_MESSAGES: Record<string, string> = {
 export function errorMessage(error: unknown): string {
   const { message, code } = (error ?? {}) as { message?: unknown; code?: unknown };
 
+  if (code === ALREADY_EXISTS && String(message).includes("idx_clients_customer_id")) {
+    return "That customer ID already belongs to another client.";
+  }
+
   // A policy can be followed by only one other.
   if (code === ALREADY_EXISTS && String(message).includes("idx_policies_renews")) {
     return texts.renewedAlready;

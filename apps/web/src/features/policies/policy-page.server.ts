@@ -1,3 +1,4 @@
+import { matchesService } from "@policydesk/shared/services";
 import { dayInIndia } from "@policydesk/shared/dates";
 import { currentPayment, policyFacts, type PolicyFacts } from "@policydesk/shared/rosette";
 import { searchClients } from "@/features/clients/client-search";
@@ -8,7 +9,7 @@ import { pageOf } from "@/lib/list-page";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { PolicyWithHistory } from "./policy.types";
 
-type LightPolicy = { id: string; client_id: string; status: string; insurance_types: { name: string } };
+type LightPolicy = Pick<PolicyWithHistory, "id" | "client_id" | "status" | "insurance_types" | "clients" | "insurers" | "vehicle_number" | "policy_number">;
 export type ListedPolicy = Omit<PolicyWithHistory, "payments"> & { due: NextDue; facts: PolicyFacts };
 
 const MOST_FOUND = 100;
@@ -21,7 +22,7 @@ export async function fetchPolicyPage({ query, page }: { query: string; page: nu
     fetchAllRows<LightPolicy>((from, to) =>
       supabase
         .from("policies")
-        .select("id, client_id, status, insurance_types(name)", { count: "exact" })
+        .select("id, client_id, status, policy_number, vehicle_number, insurance_types(name), clients(name, customer_id), insurers(name)", { count: "exact" })
         .order("id")
         .range(from, to)
         .overrideTypes<LightPolicy[], { merge: false }>()
@@ -33,9 +34,8 @@ export async function fetchPolicyPage({ query, page }: { query: string; page: nu
   // A client who fits brings all their policies. When only some of the policies fit, only those are meant.
   const policyIds = new Set(search?.clients.flatMap(({ policies }) => policies.map(({ id }) => id)));
   const clientIds = new Set(search?.clients.filter(({ policies }) => policies.length === 0).map(({ id }) => id));
-  const type = query.toLowerCase();
   const fitting = search
-    ? all.filter(({ id, client_id, insurance_types }) => policyIds.has(id) || clientIds.has(client_id) || insurance_types.name.toLowerCase().includes(type))
+    ? all.filter((policy) => policyIds.has(policy.id) || clientIds.has(policy.client_id) || matchesService(policy, query))
     : all;
 
   const openOf = groupedBy(open, ({ policy_id }) => policy_id);
@@ -49,7 +49,7 @@ export async function fetchPolicyPage({ query, page }: { query: string; page: nu
     ? { data: [], error: null }
     : await supabase
         .from("policies")
-        .select("*, insurance_types(name, category), clients(id, name), payments(*)")
+        .select("*, insurance_types(name, category), clients(id, name, customer_id), insurers(name), payments(*)")
         .in("id", rows.map(({ id }) => id));
   if (error) throw error;
   const details = new Map((data as PolicyWithHistory[]).map((policy) => [policy.id, policy]));

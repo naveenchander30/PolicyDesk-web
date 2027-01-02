@@ -16,9 +16,10 @@ const EMPTY_TEXT: Record<PaymentView, string> = {
   paid: "No payments have been marked as paid yet."
 };
 
-export async function PaymentResults({ view, page: requestedPage }: { view: PaymentView; page: number }) {
-  const { payments, total, first, page, lastPage } = await fetchPaymentPage(view, requestedPage);
+export async function PaymentResults({ view, page: requestedPage, query = "" }: { query?: string; view: PaymentView; page: number }) {
+  const { payments, total, first, page, lastPage } = await fetchPaymentPage(view, requestedPage, query);
 
+  if (total === 0 && query) return <p role="status">No payments match your search.</p>;
   if (total === 0) {
     return (
       <div className="empty-state">
@@ -61,10 +62,12 @@ export async function PaymentResults({ view, page: requestedPage }: { view: Paym
                 <tr key={payment.id}>
                   <td className="row-name long-text">
                     <Link href={`/clients/${client.id}`}>{client.name}</Link>
+                    {client.customer_id && <i>{client.customer_id}</i>}
                   </td>
                   <td className="is-wide long-text">
                     <Link href={`/policies/${policy.id}`}>
                       {policy.insurance_types.name} {policy.policy_number}
+                      {policy.insurers?.name && <i>{policy.insurers.name}</i>}
                     </Link>
                   </td>
                   <td className="row-note">
@@ -100,7 +103,7 @@ export async function PaymentResults({ view, page: requestedPage }: { view: Paym
         </table>
       </div>
 
-      <Pager page={page} lastPage={lastPage} hrefOf={(number) => `/payments?view=${view}&page=${number}`} />
+      <Pager page={page} lastPage={lastPage} hrefOf={(number) => `/payments?view=${view}&page=${number}${query ? `&q=${encodeURIComponent(query)}` : ""}`} />
     </>
   );
 }

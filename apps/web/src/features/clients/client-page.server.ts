@@ -10,7 +10,7 @@ import { type FoundClient, searchClients } from "./client-search";
 
 export type ClientSort = "due" | "name" | "newest";
 
-type ClientRow = { id: string; name: string; phone: string; created_at?: string };
+type ClientRow = { id: string; name: string; customer_id?: string | null; phone: string; created_at?: string };
 
 export type ListedClient = ClientRow & {
   due: NextDue;
@@ -39,7 +39,7 @@ export async function fetchClientPage({ query, sort, page }: { query: string; so
     query
       ? searchClients(supabase, query, MOST_FOUND)
       : fetchAllRows<ClientRow>((from, to) =>
-          supabase.from("clients").select("id, name, phone, created_at", { count: "exact" }).order("id").range(from, to)
+          supabase.from("clients").select("id, name, customer_id, phone, created_at", { count: "exact" }).order("id").range(from, to)
         ).then((clients) => ({ clients, total: clients.length })),
     fetchOpenPayments(supabase)
   ]);
@@ -57,7 +57,13 @@ export async function fetchClientPage({ query, sort, page }: { query: string; so
   }
 
   const { rows, ...position } = pageOf(listed, page);
-  const policies = rows.length === 0 ? [] : await fetchDrawings(rows.map(({ id }) => id));
+  const ids = rows.map(({ id }) => id);
+  const [policies, references] = await Promise.all([
+    ids.length ? fetchDrawings(ids) : [],
+    query && ids.length ? supabase.from("clients").select("id, customer_id").in("id", ids) : null
+  ]);
+  if (references?.error) throw references.error;
+  const customerIds = new Map(references?.data?.map((row) => [row.id, row.customer_id]));
   const policiesOf = groupedBy(policies, (policy) => policy.client_id);
 
   return {
@@ -66,6 +72,7 @@ export async function fetchClientPage({ query, sort, page }: { query: string; so
     total,
     clients: rows.map((client): ListedClient => ({
       ...client,
+      customer_id: customerIds.get(client.id) ?? (client as ClientRow).customer_id,
       found: "policies" in client ? (client.policies as FoundClient["policies"]) : [],
       policies: (policiesOf.get(client.id) ?? [])
         .map(({ id, frequency, insurance_types, payments }) => ({

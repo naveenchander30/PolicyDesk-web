@@ -1,7 +1,9 @@
-import { memo, useRef } from "react";
+import { memo, useRef, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import { useScrollToTop } from "@react-navigation/native";
 import { Choices, Empty } from "@/components/list-parts";
+import { SearchField } from "@/components/search-field";
+import { matchesService } from "@policydesk/shared/services";
 import { Loaded, useLoad } from "@/components/load";
 import { Text } from "@/components/text";
 import { formatRupees } from "@policydesk/shared/money";
@@ -33,16 +35,20 @@ export default function PolicyListScreen() {
 }
 
 function PolicyList({ status }: { status?: Policy["status"] }) {
+  const [query, setQuery] = useState("");
   const list = useRef<FlatList<PolicyWithDetails>>(null);
   useScrollToTop(list);
   const load = useLoad(fetchPolicies);
   const colors = useColors();
   return (
+    <>
+    <SearchField label="Search policies" placeholder="Company, customer ID, name or type" value={query} onChange={setQuery} />
     <Loaded load={load}>
       {(policies) => (
         <FlatList
           ref={list}
-          data={status ? policies.filter((policy) => policy.status === status) : policies}
+          keyboardShouldPersistTaps="handled"
+          data={policies.filter((policy) => (!status || policy.status === status) && matchesService(policy, query))}
           keyExtractor={(policy) => policy.id}
           contentContainerStyle={styles.list}
           // The line above the list already shows that it is loading.
@@ -58,6 +64,7 @@ function PolicyList({ status }: { status?: Policy["status"] }) {
         />
       )}
     </Loaded>
+    </>
   );
 }
 
@@ -73,7 +80,7 @@ const PolicyRow = memo(function PolicyRow({ policy }: { policy: PolicyWithDetail
     >
       <View style={styles.facts}>
         <Text variant="name">{policy.clients.name}</Text>
-        <Text color="dim">{`${policyLabel(policy)}, premium ${formatRupees(policy.premium_amount)}`}</Text>
+        <Text color="dim">{[policy.clients.customer_id, policy.insurers?.name, policyLabel(policy), formatRupees(policy.premium_amount)].filter(Boolean).join(" · ")}</Text>
       </View>
       <Text variant="quiet" color="dim">{TEXTS.policyStatus[policy.status]}</Text>
     </Pressable>
@@ -82,7 +89,7 @@ const PolicyRow = memo(function PolicyRow({ policy }: { policy: PolicyWithDetail
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  list: { ...COLUMN, paddingBottom: 24 },
+  list: { ...COLUMN, paddingBottom: 96 },
   row: {
     flexDirection: "row",
     alignItems: "baseline",

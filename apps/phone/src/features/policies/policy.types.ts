@@ -35,7 +35,8 @@ export type PolicyInput = Omit<Policy, "id" | "missed_from" | "created_at" | Kep
 
 export interface PolicyWithDetails extends Policy {
   insurance_types: { name: string; category: string | null };
-  clients: { name: string };
+  clients: { name: string; customer_id?: string | null };
+  insurers?: { name: string } | null;
 }
 
 export interface PolicyWithPayments extends PolicyWithDetails {

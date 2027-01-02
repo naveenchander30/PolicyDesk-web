@@ -49,7 +49,7 @@ export default function ClientListScreen() {
 
   return (
     <View style={styles.container}>
-      <SearchField label="Search clients" placeholder="Name, phone or policy number" value={search} onChange={setSearch} />
+      <SearchField label="Search clients" placeholder="Name, ID, phone or policy number" value={search} onChange={setSearch} />
       <Choices choices={VIEWS} value={view} onChange={setView} />
       <Loaded load={load}>
         {(clients) => (
@@ -165,7 +165,7 @@ const Row = memo(function Row({ client, mark }: { client: ClientRow; mark?: Mark
       <View style={styles.mark}>{mark ? <Rosette {...mark} size={52} /> : null}</View>
       <View style={styles.who}>
         <Text variant="name">{client.name}</Text>
-        <Text color="dim">{client.phone}</Text>
+        <Text color="dim">{[client.customer_id, client.phone].filter(Boolean).join(" · ")}</Text>
       </View>
       <View style={styles.side}>
         {owes ? <Text variant="amount">{owes.amount ? formatRupees(owes.amount) : "No amount"}</Text> : null}

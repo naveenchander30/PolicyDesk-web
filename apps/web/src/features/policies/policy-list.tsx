@@ -33,7 +33,7 @@ export async function PolicyList({ query, page: requested }: { query: string; pa
   return (
     <>
       <div className="list-toolbar">
-        <ListSearch label="Search client, number, vehicle or type" />
+        <ListSearch label="Search company, ID, client, number or type" />
         <div className="list-actions">
           <Link href="/import" className="button button-secondary">Import</Link>
           <a href="/api/export?table=policies" className="button button-secondary" download>Export</a>
@@ -78,7 +78,7 @@ function PolicyRow({ policy, today }: { policy: ListedPolicy; today: string }) {
       <td className="row-mark"><span><Rosette facts={facts} typeName={insurance_types.name} size={44} /></span></td>
       <td className="row-name long-text">
         <Link href={`/policies/${id}`}>{clients.name}</Link>
-        <i>{[insurance_types.name, policy_number, vehicle_number, status === "inactive" && "inactive"].filter(Boolean).join(", ")}</i>
+        <i>{[clients.customer_id, policy.insurers?.name, insurance_types.name, policy_number, vehicle_number, status === "inactive" && "inactive"].filter(Boolean).join(", ")}</i>
       </td>
       <td className="is-wide">{frequencyText(frequency) ?? "—"}</td>
       <DueCells due={due} today={today} amount={premium_amount ?? null} />

@@ -65,6 +65,7 @@ export default async function ClientDetailPage({
           <dt>Phone</dt>
           <dd>{client.phone}</dd>
         </div>
+        {client.customer_id && <div><dt>Customer ID</dt><dd>{client.customer_id}</dd></div>}
         <div>
           <dt>Email</dt>
           <dd>{client.email || "—"}</dd>

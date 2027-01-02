@@ -14,7 +14,8 @@ export function searchClients(clients: ClientRow[], search: string): ClientRow[]
   const policyNumber = withoutSpaces(query);
 
   return clients.filter(
-    ({ name, email, phone, policyNumbers }) =>
+    ({ name, email, phone, customer_id, policyNumbers }) =>
+      (customer_id && withoutSpaces(customer_id).includes(policyNumber)) ||
       name.toLowerCase().includes(query) ||
       email?.toLowerCase().includes(query) ||
       (digits && digitsOf(phone).includes(digits)) ||

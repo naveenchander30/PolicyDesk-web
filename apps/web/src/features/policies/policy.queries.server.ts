@@ -8,7 +8,7 @@ export async function fetchPoliciesByClient(clientId: string): Promise<PolicyWit
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase
     .from("policies")
-    .select("*, insurance_types(name, category), clients(id, name), payments(*)")
+    .select("*, insurance_types(name, category), clients(id, name, customer_id), insurers(name), payments(*)")
     .eq("client_id", clientId)
     .order("created_at", { ascending: false });
 
@@ -27,7 +27,7 @@ export async function fetchAllPolicies(): Promise<PolicyWithDetails[]> {
   return fetchAllRows((from, to) =>
     supabase
       .from("policies")
-      .select("*, insurance_types(name, category), clients(id, name)", { count: "exact" })
+      .select("*, insurance_types(name, category), clients(id, name, customer_id), insurers(name)", { count: "exact" })
       .order("created_at", { ascending: false })
       .order("id")
       .range(from, to)
@@ -37,6 +37,6 @@ export async function fetchAllPolicies(): Promise<PolicyWithDetails[]> {
 export async function fetchPolicy(id: string): Promise<PolicyOfClient | null> {
   const supabase = await createServerSupabaseClient();
   return fetchOne(
-    supabase.from("policies").select("*, insurance_types(name, category), insurers(name), clients(id, name, phone)").eq("id", id).maybeSingle()
+    supabase.from("policies").select("*, insurance_types(name, category), insurers(name), clients(id, name, phone, customer_id)").eq("id", id).maybeSingle()
   );
 }

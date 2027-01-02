@@ -19,15 +19,22 @@ export function fetchPayments(
   limit: number,
   signal: AbortSignal,
   last?: Payment,
+  search = "",
 ): Promise<PaymentWithPolicy[]> {
   const today = dayInIndia();
   const isPaid = view === "paid";
   const day = isPaid ? "paid_on" : "due_date";
 
+  if (search) {
+    return fetchRows((from, to) => supabase.rpc("search_payments", {
+      p_query: search, p_view: view, p_after: last?.[day] ?? null, p_id: last?.id ?? null,
+    }).range(from, to), signal, limit);
+  }
+
   const query = (from: number, to: number) => {
     let payments = supabase
       .from("payments")
-      .select("*, policies(policy_number, insurance_types(name), clients(name))")
+      .select("*, policies(policy_number, insurance_types(name), clients(name, customer_id), insurers(name))")
       .order(day, { ascending: !isPaid, nullsFirst: false })
       .order("id")
       .range(from, to);

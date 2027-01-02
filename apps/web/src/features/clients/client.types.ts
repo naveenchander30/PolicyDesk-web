@@ -1,6 +1,7 @@
 export type Client = {
   id: string;
   name: string;
+  customer_id?: string | null;
   phone: string;
   email?: string | null;
   notes?: string | null;
@@ -9,6 +10,7 @@ export type Client = {
 
 export type ClientInput = {
   name: string;
+  customer_id?: string | null;
   phone: string;
   email?: string | null;
   notes?: string | null;

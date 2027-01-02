@@ -95,6 +95,7 @@ function ClientFacts({ client }: { client: ClientWithPolicies }) {
   return (
     <View>
       <Text variant="title" accessibilityRole="header">{client.name}</Text>
+      {client.customer_id ? <Text color="dim">Customer ID {client.customer_id}</Text> : null}
       {late.length > 0 ? <Text variant="subheading" color="lateText">{owed(late)} late</Text> : null}
       <View style={styles.facts}>
         <PhoneNumber phone={client.phone} client={client.name} />

@@ -3,6 +3,7 @@ import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { useScrollToTop } from "@react-navigation/native";
 import { Choices, Empty } from "@/components/list-parts";
 import { Loaded, useLoad } from "@/components/load";
+import { SearchField } from "@/components/search-field";
 import { Loading } from "@/components/loading";
 import { Problem } from "@/components/problem";
 import { Text } from "@/components/text";
@@ -30,26 +31,32 @@ const EMPTY_TEXT: Record<PaymentView, string> = {
 
 const ROWS_AT_ONCE = 50;
 
-type Rows = { view: PaymentView; payments: PaymentWithPolicy[]; mayHaveMore: boolean };
+type Rows = { query: string; view: PaymentView; payments: PaymentWithPolicy[]; mayHaveMore: boolean };
 
 export default function PaymentListScreen() {
   const navigation = useAppNavigation<"PaymentList">();
   const view = useAppRoute<"PaymentList">().params?.view ?? "unpaid";
   const colors = useColors();
+  const [text, setText] = useState("");
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(text.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [text]);
   // How many rows the agent has scrolled to. Reading the list again brings all of them, so that it does not jump.
   const wanted = useRef(ROWS_AT_ONCE);
 
   const load = useLoad(
     useCallback(
       async (signal: AbortSignal): Promise<Rows> => {
-        const payments = await fetchPayments(view, wanted.current, signal);
-        return { view, payments, mayHaveMore: payments.length === wanted.current };
+        const payments = await fetchPayments(view, wanted.current, signal, undefined, query);
+        return { query, view, payments, mayHaveMore: payments.length === wanted.current };
       },
-      [view],
+      [view, query],
     ),
   );
   // The previous view stays loaded until the new one arrives, but must not be shown as if it were the new one.
-  const first = load.data?.view === view ? load.data : undefined;
+  const first = load.data?.view === view && load.data.query === query ? load.data : undefined;
   // The same rows with more at the end, until the list is read again.
   const [longer, setLonger] = useState<{ first: Rows; rows: Rows }>();
   const data = longer && longer.first === first ? longer.rows : first;
@@ -64,12 +71,12 @@ export default function PaymentListScreen() {
     const run = new AbortController();
     setProblem(null);
 
-    withinLimit((signal) => fetchPayments(view, ROWS_AT_ONCE, signal, data.payments.at(-1)), run)
+    withinLimit((signal) => fetchPayments(view, ROWS_AT_ONCE, signal, data.payments.at(-1), query), run)
       .then((next) => {
         if (run.signal.aborted) return;
         const payments = [...data.payments, ...next];
         wanted.current = Math.max(payments.length, ROWS_AT_ONCE);
-        setLonger({ first, rows: { view, payments, mayHaveMore: next.length === ROWS_AT_ONCE } });
+        setLonger({ first, rows: { query, view, payments, mayHaveMore: next.length === ROWS_AT_ONCE } });
         setIsAtEnd(false);
       })
       .catch((error) => {
@@ -78,7 +85,7 @@ export default function PaymentListScreen() {
         setIsAtEnd(false);
       });
     return () => run.abort();
-  }, [canLoadMore, first, data, view]);
+  }, [canLoadMore, first, data, view, query]);
 
   const marking = usePaymentChanges();
   const list = useRef<FlatList<PaymentWithPolicy>>(null);
@@ -94,10 +101,13 @@ export default function PaymentListScreen() {
   return (
     <View style={styles.container}>
       <Choices choices={VIEWS} value={view} onChange={show} />
+      <SearchField label="Search payments" placeholder="Customer ID, name, company or service" value={text}
+        onChange={(value) => { wanted.current = ROWS_AT_ONCE; setText(value); setIsAtEnd(false); setProblem(null); }} />
       <Loaded load={{ ...load, data }}>
         {({ payments, mayHaveMore }) => (
           <FlatList
             ref={list}
+            keyboardShouldPersistTaps="handled"
             data={payments}
             keyExtractor={(payment) => payment.id}
             contentContainerStyle={styles.list}
@@ -113,7 +123,7 @@ export default function PaymentListScreen() {
                 </View>
               ) : mayHaveMore ? <Loading /> : null
             }
-            ListEmptyComponent={<Empty text={EMPTY_TEXT[view]} />}
+            ListEmptyComponent={<Empty text={query ? "No payments match your search" : EMPTY_TEXT[view]} />}
             renderItem={({ item }) => <Row payment={item} marking={marking} />}
           />
         )}
@@ -135,7 +145,7 @@ const Row = memo(
         onOpen={() => navigation.navigate("PolicyDetail", { id: policy_id })}
       >
         <Text variant="name">{policy.clients.name}</Text>
-        <Text color="dim">{policyLabel(policy)}</Text>
+        <Text color="dim">{[policy.clients.customer_id, policy.insurers?.name, policyLabel(policy)].filter(Boolean).join(" · ")}</Text>
       </PaymentRow>
     );
   },

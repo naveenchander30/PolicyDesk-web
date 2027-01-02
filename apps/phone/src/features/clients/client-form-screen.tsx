@@ -20,6 +20,7 @@ function ClientForm({ client }: { client: Client | null }) {
   const [newClientId] = useState(newId);
   // The screen reads the client again whenever the agent comes back to it. The form stays at what it was opened with.
   const [saver] = useState(() => client && new RecordSaver<SavedClient>(client, CLIENT_RULES));
+  const [customerId, setCustomerId] = useState(client?.customer_id ?? "");
   const [name, setName] = useState(client?.name ?? "");
   const [email, setEmail] = useState(client?.email ?? "");
   const [phone, setPhone] = useState(client?.phone ?? "");
@@ -31,6 +32,7 @@ function ClientForm({ client }: { client: Client | null }) {
 
     const input = {
       name: name.trim(),
+      customer_id: customerId.trim() || null,
       phone: phone.trim(),
       email: email.trim() || null,
       notes: notes.trim() || null,
@@ -44,6 +46,7 @@ function ClientForm({ client }: { client: Client | null }) {
   function loadChange(change: ChangedMeanwhile<SavedClient>) {
     const { now, fields } = change;
     saver?.load(change);
+    if (fields.includes("customer_id")) setCustomerId(now.customer_id ?? "");
     if (fields.includes("name")) setName(now.name);
     if (fields.includes("phone")) setPhone(now.phone);
     if (fields.includes("email")) setEmail(now.email ?? "");
@@ -53,6 +56,7 @@ function ClientForm({ client }: { client: Client | null }) {
   return (
     <Form saveLabel={client ? "Save changes" : "Create client"} onSave={save} onLoad={loadChange}>
       <TextField label="Name" isRequired value={name} onChangeText={setName} autoCapitalize="words" />
+      <TextField label="Customer ID" value={customerId} onChangeText={setCustomerId} maxLength={80} autoCapitalize="none" autoCorrect={false} />
       <TextField label="Phone" isRequired value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <TextField
         label="Email"

@@ -32,7 +32,7 @@ export async function ClientList({ query, sort, page: requested, startsWithSearc
   return (
     <>
       <div className="list-toolbar">
-        <ListSearch label="Search name, phone, policy, vehicle" startsWithSearch={startsWithSearch} />
+        <ListSearch label="Search name, ID, phone, policy, vehicle" startsWithSearch={startsWithSearch} />
         <div className="list-actions">
           <Link href="/import" className="button button-secondary">Import</Link>
           <a href="/api/export?table=clients" className="button button-secondary" download>Export</a>
@@ -98,6 +98,7 @@ function ClientRow({ client, today }: { client: ListedClient; today: string }) {
       </td>
       <td className="row-name long-text">
         <Link href={`/clients/${id}`}>{name}</Link>
+        {client.customer_id && <i>{client.customer_id}</i>}
         <i className="is-wide">{phone}</i>
         {found.map((policy) => (
           <Link key={policy.id} className="found-policy" href={`/policies/${policy.id}`}>

@@ -35,7 +35,7 @@ export async function fetchPayment(id: string): Promise<Payment | null> {
 }
 
 /** One page of a view. A page past the end, for example after its last payment was marked as paid, gives the last one. */
-export async function fetchPaymentPage(view: PaymentView, requestedPage: number): Promise<PaymentPage> {
+export async function fetchPaymentPage(view: PaymentView, requestedPage: number, query = ""): Promise<PaymentPage> {
   await instalmentsReady();
   const supabase = await createServerSupabaseClient();
 
@@ -46,12 +46,15 @@ export async function fetchPaymentPage(view: PaymentView, requestedPage: number)
     return view === "overdue" ? unpaid.lt("due_date", dayInIndia()) : unpaid;
   }
 
-  const total = await fetchCount(inView("id", { count: "exact", head: true }));
+  const search = (from: number, to: number) =>
+    supabase.rpc("search_payments", { p_view: view, p_query: query }, { count: "exact" }).range(from, to);
+  const total = await fetchCount(query ? search(0, 0) : inView("id", { count: "exact", head: true }));
   const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const page = Math.min(requestedPage, lastPage);
   const from = (page - 1) * PAGE_SIZE;
 
-  const { data, error } = await inView("*, policies(id, policy_number, clients(id, name, phone), insurance_types(name))")
+  const { data, error } = query ? await search(from, from + PAGE_SIZE - 1) :
+    await inView("*, policies(id, policy_number, clients(id, name, phone, customer_id), insurers(name), insurance_types(name))")
     .order(view === "paid" ? "paid_on" : "due_date", { ascending: view !== "paid", nullsFirst: false })
     .order("id")
     .range(from, from + PAGE_SIZE - 1);

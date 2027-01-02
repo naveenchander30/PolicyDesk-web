@@ -12,7 +12,7 @@ export interface Payment {
 }
 
 export interface PaymentWithPolicy extends Payment {
-  policies: Pick<PolicyWithDetails, "policy_number" | "insurance_types" | "clients">;
+  policies: Pick<PolicyWithDetails, "policy_number" | "insurance_types" | "clients" | "insurers">;
 }
 
 export type PaymentInput = Pick<Payment, "policy_id" | "amount_due" | "due_date"> &

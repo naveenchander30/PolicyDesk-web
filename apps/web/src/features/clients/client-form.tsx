@@ -24,6 +24,7 @@ export function ClientForm({ client, name: knownName, phone: knownPhone, convers
   const router = useRouter();
   const [newClientId] = useState(newId);
   const [saver] = useState(() => client && new RecordSaver<SavedClient>(client, CLIENT_RULES));
+  const [customerId, setCustomerId] = useState(client?.customer_id ?? "");
   const [name, setName] = useState(client?.name || knownName || "");
   const [phone, setPhone] = useState(client?.phone || knownPhone || "");
   const [email, setEmail] = useState(client?.email || "");
@@ -37,6 +38,7 @@ export function ClientForm({ client, name: knownName, phone: knownPhone, convers
   function loadChange(change: ChangedMeanwhile<SavedClient>) {
     const { now, fields } = change;
     saver?.load(change);
+    if (fields.includes("customer_id")) setCustomerId(now.customer_id ?? "");
     if (fields.includes("name")) setName(now.name);
     if (fields.includes("phone")) setPhone(now.phone);
     if (fields.includes("email")) setEmail(now.email ?? "");
@@ -60,6 +62,7 @@ export function ClientForm({ client, name: knownName, phone: knownPhone, convers
 
     const input = {
       name: name.trim(),
+      customer_id: customerId.trim() || null,
       phone: phone.trim(),
       email: email.trim() || null,
       notes: notes.trim() || null
@@ -97,6 +100,12 @@ export function ClientForm({ client, name: knownName, phone: knownPhone, convers
           disabled={isSaving}
           required
         />
+      </label>
+
+      <label>
+        <span>Customer ID</span>
+        <input name="customer_id" value={customerId} onChange={(e) => setCustomerId(e.target.value)}
+          maxLength={80} autoComplete="off" disabled={isSaving} />
       </label>
 
       <label>

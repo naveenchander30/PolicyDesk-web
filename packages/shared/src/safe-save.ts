@@ -187,11 +187,12 @@ export const POLICY_RULES: RecordRules<SavedPolicy> = {
   }
 };
 
-export type SavedClient = { name: string; phone: string; email?: string | null; notes?: string | null };
+export type SavedClient = { customer_id?: string | null; name: string; phone: string; email?: string | null; notes?: string | null };
 
 export const CLIENT_RULES: RecordRules<SavedClient> = {
   what: "client",
   fields: {
+    customer_id: { label: "Customer ID", ...text },
     name: { label: labels.clientName, ...text },
     phone: { label: labels.phone, ...text },
     email: { label: labels.email, ...text },
