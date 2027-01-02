@@ -1,4 +1,4 @@
--- PolicyDesk: customer IDs and payment search
+-- PolicyDesk: customer IDs and client search
 
 begin;
 
@@ -65,35 +65,5 @@ begin
     limit least(greatest(p_limit, 1), 100);
 end
 $$;
-
--- Filter before paging, including on the phone. Pass the last seen payment to continue a list.
-create or replace function public.search_payments(p_query text, p_view text, p_after date default null, p_id uuid default null)
-returns table (id uuid, policy_id uuid, amount_due numeric, amount_paid numeric, paid_on date,
-  due_date date, status text, created_at timestamptz, policies jsonb)
-language sql stable
-set search_path = ''
-as $$
-  select a.id, a.policy_id, a.amount_due, a.amount_paid, a.paid_on, a.due_date, a.status::text, a.created_at,
-    jsonb_build_object('id', p.id, 'policy_number', p.policy_number, 'insurance_types', jsonb_build_object('name', t.name),
-      'insurers', jsonb_build_object('name', i.name),
-      'clients', jsonb_build_object('id', c.id, 'name', c.name, 'customer_id', c.customer_id, 'phone', c.phone))
-  from public.payments a
-  join public.policies p on p.id = a.policy_id
-  join public.clients c on c.id = p.client_id
-  join public.insurance_types t on t.id = p.insurance_type_id
-  left join public.insurers i on i.id = p.insurer_id
-  cross join lateral (select case when p_view = 'paid' then a.paid_on else a.due_date end as day) d
-  where a.owner_id = (select auth.uid())
-    and case p_view when 'paid' then a.status = 'paid' when 'unpaid' then a.status = 'pending'
-      when 'overdue' then a.status = 'pending' and a.due_date < public.india_today() else false end
-    and strpos(c.search_text || ' ' || public.search_key(c.customer_id) || ' ' || p.search_text
-      || ' ' || public.search_key(i.name) || ' ' || public.search_key(t.name), public.search_key(p_query)) > 0
-    and (p_id is null or (d.day is not distinct from p_after and a.id > p_id)
-      or (p_after is not null and (d.day is null or case when p_view = 'paid' then d.day < p_after else d.day > p_after end)))
-  order by case when p_view = 'paid' then d.day end desc nulls last, d.day nulls last, a.id
-$$;
-
-revoke all on function public.search_payments(text, text, date, uuid) from public, anon, authenticated;
-grant execute on function public.search_payments(text, text, date, uuid) to authenticated;
 
 commit;

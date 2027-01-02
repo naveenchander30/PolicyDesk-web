@@ -24,6 +24,7 @@ type OwedPayment = Pick<Payment, "status" | "amount_due" | "amount_paid"> & {
 type PaymentOfPolicy = Payment & {
   policies: {
     policy_number: string | null;
+    billing_mode?: string | null;
     frequency: string | null;
     clients: { id: string; name: string };
     grace_days: number | null;
@@ -55,7 +56,7 @@ async function fetchDue(from: string | null, to: string, today: string, signal: 
   let query = supabase
     .from("payments")
     .select(
-      "*, policies(policy_number, frequency, grace_days, clients(id, name), insurance_types(name, category), payments(id, status, due_date, paid_on, amount_due, amount_paid))",
+      "*, policies(policy_number, billing_mode, frequency, grace_days, clients(id, name), insurance_types(name, category), payments(id, status, due_date, paid_on, amount_due, amount_paid))",
     )
     .neq("status", "paid")
     .lt("due_date", to);

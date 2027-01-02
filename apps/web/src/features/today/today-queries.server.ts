@@ -44,7 +44,7 @@ export type Today = {
   ribbon: { days: DayTotal[]; range: RibbonDays; words: string };
 };
 
-type Terms = { frequency: string | null; grace_days: number | null; insurance_types: { category: string | null } };
+type Terms = { billing_mode?: string | null; frequency: string | null; grace_days: number | null; insurance_types: { category: string | null } };
 
 type OwedPayment = Pick<Payment, "id" | "policy_id" | "status" | "amount_due" | "amount_paid"> & {
   due_date: string;
@@ -79,7 +79,7 @@ export async function getToday(): Promise<Today> {
     const owed = await fetchAllRows<OwedPayment>((from, to) =>
       supabase
         .from("payments")
-        .select("id, policy_id, status, due_date, amount_due, amount_paid, policies(client_id, frequency, grace_days, insurance_types(category))", { count: "exact" })
+        .select("id, policy_id, status, due_date, amount_due, amount_paid, policies(client_id, billing_mode, frequency, grace_days, insurance_types(category))", { count: "exact" })
         .neq("status", "paid")
         .lt("due_date", end)
         .order("due_date")

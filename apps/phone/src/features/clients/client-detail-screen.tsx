@@ -134,7 +134,7 @@ function PolicySection({ policy, client, marking, draws }: SectionProps) {
       <Pressable accessibilityRole="button" onPress={open} style={({ pressed }) => pressed && styles.pressed}>
         <Text variant="heading" style={styles.link}>{policyLabel(policy)}</Text>
         <Text variant="quiet" color="dim">
-          Premium {formatRupees(policy.premium_amount)}, {TEXTS.policyStatus[policy.status].toLowerCase()}
+          {policy.billing_mode === "once" ? "Amount" : "Premium"} {formatRupees(policy.premium_amount)}, {TEXTS.policyStatus[policy.status].toLowerCase()}
         </Text>
       </Pressable>
       <PolicyDrawing policy={policy} draws={draws} />

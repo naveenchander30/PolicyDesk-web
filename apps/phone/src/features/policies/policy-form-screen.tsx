@@ -98,8 +98,10 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
   const [facts, setFacts] = useState(() => factsFrom(start ?? { client_id: forClientId, frequency: "yearly" }));
   const [company, setCompany] = useState((policy ?? renewed)?.insurers?.name ?? "");
   const [legacyAutomatic, setLegacyAutomatic] = useState(start?.auto_instalments ?? false);
-  const once = isOneOff(types, facts.insurance_type_id);
-  const mode = once ? "once" : policy && !policy.billing_mode ? null : "expiry";
+  const once = policy && policy.insurance_type_id === facts.insurance_type_id
+    ? policy.billing_mode === "once"
+    : isOneOff(types, facts.insurance_type_id);
+  const mode = once ? "once" : policy && !policy.billing_mode && (facts.due_date || !legacyAutomatic) ? null : "expiry";
   const isAutomatic = mode ? once || !!facts.premium.trim() || !!policy?.auto_instalments : legacyAutomatic;
   const [isActive, setIsActive] = useState(start?.status !== "inactive");
   const [addsMissed, setAddsMissed] = useState(false);
@@ -107,6 +109,10 @@ function PolicyForm({ clients, types, policy, renewed, forClientId }: Props) {
     if (fact === "starts_on" && !once) return { ...before, ...changeStart(before, value) };
     if (fact === "insurance_type_id" && isOneOff(types, value) && !before.starts_on) {
       return { ...before, [fact]: value, starts_on: dayInIndia() };
+    }
+    if (fact === "insurance_type_id" && once && !isOneOff(types, value)) {
+      return { ...before, [fact]: value, ...changeStart(before, before.starts_on),
+        frequency: before.frequency === "single" ? "yearly" : before.frequency };
     }
     return { ...before, [fact]: value };
   });

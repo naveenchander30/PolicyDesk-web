@@ -21,10 +21,9 @@ export async function PolicyList({ query, page: requested }: { query: string; pa
   if (found?.total === 0 && !query) {
     return (
       <div className="empty-state">
-        <p>No policies yet. Bring them from Excel, or add them from a client&apos;s page.</p>
+        <p>Open a client to add a policy, a ticket, a visa or a passport payment.</p>
         <div className="panel-actions">
-          <Link href="/import" className="button">Import your Excel file</Link>
-          <Link href="/clients" className="button button-secondary">View clients</Link>
+          <Link href="/clients" className="button">View clients</Link>
         </div>
       </div>
     );
@@ -56,7 +55,7 @@ export async function PolicyList({ query, page: requested }: { query: string; pa
                   <th>Policy</th>
                   <th>Paid</th>
                   <th>Next payment</th>
-                  <th className="amount">Premium</th>
+                  <th className="amount">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -80,7 +79,7 @@ function PolicyRow({ policy, today }: { policy: ListedPolicy; today: string }) {
         <Link href={`/policies/${id}`}>{clients.name}</Link>
         <i>{[clients.customer_id, policy.insurers?.name, insurance_types.name, policy_number, vehicle_number, status === "inactive" && "inactive"].filter(Boolean).join(", ")}</i>
       </td>
-      <td className="is-wide">{frequencyText(frequency) ?? "—"}</td>
+      <td className="is-wide">{policy.billing_mode === "once" ? "Once" : frequencyText(frequency) ?? "—"}</td>
       <DueCells due={due} today={today} amount={premium_amount ?? null} />
     </tr>
   );

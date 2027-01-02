@@ -6,6 +6,36 @@ begin;
 alter table public.policies add column if not exists billing_mode text
   check (billing_mode in ('expiry', 'once'));
 
+-- Filter before paging, including on the phone. Pass the last seen payment to continue a list.
+create or replace function public.search_payments(p_query text, p_view text, p_after date default null, p_id uuid default null)
+returns table (id uuid, policy_id uuid, amount_due numeric, amount_paid numeric, paid_on date,
+  due_date date, status text, created_at timestamptz, policies jsonb)
+language sql stable
+set search_path = ''
+as $$
+  select a.id, a.policy_id, a.amount_due, a.amount_paid, a.paid_on, a.due_date, a.status::text, a.created_at,
+    jsonb_build_object('id', p.id, 'policy_number', p.policy_number, 'billing_mode', p.billing_mode, 'insurance_types', jsonb_build_object('name', t.name),
+      'insurers', jsonb_build_object('name', i.name),
+      'clients', jsonb_build_object('id', c.id, 'name', c.name, 'customer_id', c.customer_id, 'phone', c.phone))
+  from public.payments a
+  join public.policies p on p.id = a.policy_id
+  join public.clients c on c.id = p.client_id
+  join public.insurance_types t on t.id = p.insurance_type_id
+  left join public.insurers i on i.id = p.insurer_id
+  cross join lateral (select case when p_view = 'paid' then a.paid_on else a.due_date end as day) d
+  where a.owner_id = (select auth.uid())
+    and case p_view when 'paid' then a.status = 'paid' when 'unpaid' then a.status = 'pending'
+      when 'overdue' then a.status = 'pending' and a.due_date < public.india_today() else false end
+    and strpos(c.search_text || ' ' || public.search_key(c.customer_id) || ' ' || p.search_text
+      || ' ' || public.search_key(i.name) || ' ' || public.search_key(t.name), public.search_key(p_query)) > 0
+    and (p_id is null or (d.day is not distinct from p_after and a.id > p_id)
+      or (p_after is not null and (d.day is null or case when p_view = 'paid' then d.day < p_after else d.day > p_after end)))
+  order by case when p_view = 'paid' then d.day end desc nulls last, d.day nulls last, a.id
+$$;
+
+revoke all on function public.search_payments(text, text, date, uuid) from public, anon, authenticated;
+grant execute on function public.search_payments(text, text, date, uuid) to authenticated;
+
 -- Resolve a typed name under the current agent's access rules, including simultaneous saves.
 create or replace function public.company_for(p_name text) returns uuid
 language plpgsql
@@ -71,6 +101,11 @@ declare
   is_resumed constant boolean := tg_op = 'UPDATE' and is_on
     and ((old.auto_instalments and old.status is distinct from 'active') or (not old.auto_instalments and old.instalments_from is not null));
   has_new_date constant boolean := tg_op = 'INSERT' or new.due_date is distinct from old.due_date;
+  single_charge constant boolean := tg_op = 'UPDATE' and (
+    (new.billing_mode = 'once' and old.billing_mode = 'once')
+    or (new.billing_mode = 'expiry' and old.billing_mode = 'expiry'
+      and new.due_date = new.expires_on and old.due_date = old.expires_on)
+  );
   first_day date := new.due_date;
   day_of_month integer := new.due_day;
   start_from date := coalesce(new.instalments_from, new.due_date);
@@ -81,7 +116,8 @@ begin
   if new.due_date is null then
     -- Nothing to count from. The instalments still to come go away below.
     day_of_month := null;
-  elsif has_new_date or day_of_month is null or new.starts_on is distinct from old.starts_on then
+  elsif has_new_date or day_of_month is null or new.starts_on is distinct from old.starts_on
+    or (new.billing_mode = 'expiry' and new.expires_on is distinct from old.expires_on) then
     -- 28 February in a policy that began on a 31st means the end of each month.
     day_of_month := extract(day from new.due_date);
     if new.billing_mode = 'expiry' then
@@ -92,6 +128,14 @@ begin
   end if;
 
   if tg_op = 'UPDATE' then
+    -- Correct an open single charge in place, even when the default service date was today.
+    if single_charge and is_on then
+      update public.payments a set due_date = new.due_date, instalment_on = new.due_date,
+        amount_due = case when a.amount_due = old.premium_amount then new.premium_amount else a.amount_due end
+      where a.policy_id = new.id and a.instalment_on = old.due_date and a.due_date = old.due_date
+        and a.status = 'pending' and coalesce(a.amount_paid, 0) = 0
+        and (has_new_date or new.premium_amount is distinct from old.premium_amount);
+    end if;
     -- Only what is still to come and not paid, not even in part.
     with removed as (
       delete from public.payments a
@@ -99,9 +143,9 @@ begin
         and a.status = 'pending' and coalesce(a.amount_paid, 0) = 0
         and a.due_date > public.india_today() and a.instalment_on > public.india_today()
         and (
-          not is_on or has_new_date
+          not is_on or (has_new_date and single_charge is not true)
           or new.frequency is distinct from old.frequency
-          or day_of_month is distinct from old.due_day
+          or (day_of_month is distinct from old.due_day and single_charge is not true)
           or a.instalment_on > new.expires_on
           or (new.billing_mode is null and a.instalment_on = new.expires_on)
           or a.instalment_on > new.last_premium_on
@@ -116,7 +160,10 @@ begin
       -- moves the days, but does not ask again for a time that already had its instalment.
       select max(a.instalment_on) into latest from public.payments a where a.policy_id = new.id;
       start_from := new.due_date;
-      if new.due_date <= latest then
+      if single_charge and latest is not null then
+        -- A receipt already exists. Moving the service or expiry cannot create a second charge.
+        start_from := new.due_date + 1;
+      elsif new.due_date <= latest then
         start_from := latest + coalesce(make_interval(months => public.months_between_instalments(new.frequency)) - interval '10 days', '1 day');
       end if;
     elsif new.billing_mode is null and new.frequency is distinct from old.frequency and start_from > new.due_date then

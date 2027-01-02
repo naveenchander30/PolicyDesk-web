@@ -34,7 +34,7 @@ export function errorMessage(error: unknown): string {
   const { message, code } = (error ?? {}) as { message?: unknown; code?: unknown };
 
   if (code === ALREADY_EXISTS && String(message).includes("idx_clients_customer_id")) {
-    return "That customer ID already belongs to another client.";
+    return texts.customerIdTaken;
   }
 
   // A policy can be followed by only one other.

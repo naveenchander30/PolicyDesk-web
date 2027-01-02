@@ -105,8 +105,8 @@ function FirstSteps() {
           <Link href="/clients/new" className="button button-secondary">Add client</Link>
         </li>
         <li>
-          <b>Add their policy and its next payment</b>
-          <p>Both are added from the client&apos;s page. The payment then appears here, on the day it is due.</p>
+          <b>Add a policy or service</b>
+          <p>On the client&apos;s page, choose Add policy and select a service type. Enter an amount to create the payment automatically.</p>
         </li>
       </ol>
     </div>

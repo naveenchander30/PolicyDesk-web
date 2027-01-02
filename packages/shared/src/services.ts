@@ -1,3 +1,4 @@
+import { TEXTS } from "./texts";
 import { isDay } from "./dates";
 
 /** An agent can use the same search on the whole book or on just the active policies. */
@@ -10,11 +11,11 @@ export function matchesService(policy: {
 }, query: string) {
   const key = (value: string) => value.normalize("NFKC").toLowerCase().replace(/[\s.()+/-]/g, "");
   const needle = key(query);
-  return !needle || [policy.clients.name, policy.clients.customer_id, policy.insurers?.name,
+  return !needle || policy.clients.name.toLowerCase().includes(query.trim().toLowerCase()) || [policy.clients.customer_id, policy.insurers?.name,
     policy.insurance_types.name, policy.policy_number, policy.vehicle_number].some((value) => value && key(value).includes(needle));
 }
 
-export const ONE_OFFS = ["Train ticket", "Darshan ticket", "Visa", "Passport"];
+export const ONE_OFFS: readonly string[] = TEXTS.services.presets;
 export type BillingMode = "expiry" | "once" | null;
 type Service = { id: string; name: string };
 
@@ -53,6 +54,12 @@ function firstPayment(start: string, end: string, frequency: string) {
   const step = steps[frequency];
   if (!step || !isDay(start) || !isDay(end) || start >= end) return end;
   const months = (Number(end.slice(0, 4)) - Number(start.slice(0, 4))) * 12 + Number(end.slice(5, 7)) - Number(start.slice(5, 7));
+  // A few extra days on an annual policy must not create a second annual premium.
+  if (frequency === "yearly") {
+    const years = Math.floor(months / 12);
+    const wholeYears = shiftMonth(start, years * 12) > end ? years - 1 : years;
+    return shiftMonth(end, -12 * Math.max(0, wholeYears - 1));
+  }
   const offset = Math.floor(months / step) * step;
   const first = shiftMonth(end, -offset);
   return first > start ? first : shiftMonth(end, step - offset);

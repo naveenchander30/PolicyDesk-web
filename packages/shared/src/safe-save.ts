@@ -170,7 +170,7 @@ export type SavedPolicy = {
 export const POLICY_RULES: RecordRules<SavedPolicy> = {
   what: "policy",
   fields: {
-    billing_mode: { label: "Payment schedule", ...guarded },
+    billing_mode: { label: TEXTS.services.schedule, ...guarded },
     premium_amount: { label: labels.premium, show: formatRupees, ...guarded },
     frequency: { label: labels.frequency, show: (value: keyof typeof TEXTS.frequency) => TEXTS.frequency[value] ?? value, ...guarded },
     due_date: { label: labels.dueDate, ...day, ...guarded },
@@ -180,8 +180,8 @@ export const POLICY_RULES: RecordRules<SavedPolicy> = {
     last_premium_on: { label: labels.lastPremiumOn, ...day, ...guarded },
     auto_instalments: { label: TEXTS.saving.automatic, show: (value: boolean) => (value ? TEXTS.saving.on : TEXTS.saving.off), ...guarded },
     client_id: { label: TEXTS.saving.client },
-    insurance_type_id: { label: labels.insuranceType },
-    insurer_id: { label: labels.insurer },
+    insurance_type_id: { label: TEXTS.services.type },
+    insurer_id: { label: TEXTS.services.company },
     policy_number: { label: labels.policyNumber, ...text },
     vehicle_number: { label: labels.vehicleNumber, ...text },
     signed_on: { label: labels.signedOn, ...day },
@@ -194,7 +194,7 @@ export type SavedClient = { customer_id?: string | null; name: string; phone: st
 export const CLIENT_RULES: RecordRules<SavedClient> = {
   what: "client",
   fields: {
-    customer_id: { label: "Customer ID", ...text },
+    customer_id: { label: TEXTS.services.customerId, ...text },
     name: { label: labels.clientName, ...text },
     phone: { label: labels.phone, ...text },
     email: { label: labels.email, ...text },

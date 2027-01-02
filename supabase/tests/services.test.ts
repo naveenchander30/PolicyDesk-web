@@ -52,6 +52,13 @@ it("adds just one payment for a ticket, without an insurance renewal or commissi
   expect(await asA("select id from insurers")).toHaveLength(1);
   expect(await asA("select id from insurance_types where name = 'Train ticket'")).toHaveLength(1);
   expect(await asA("select due_date::text from payments")).toEqual([{ due_date: "2028-01-01" }]);
+  await asA("update policies set due_date = '2027-01-01'");
+  await asA("update policies set due_date = '2027-01-21', premium_amount = 800");
+  expect(await asA("select due_date::text, amount_due::int from payments")).toEqual([{ due_date: "2027-01-21", amount_due: 800 }]);
+  await asA("update payments set amount_paid=50");
+  await asA("update policies set due_date='2027-03-21'");
+  await asA("select ensure_instalments()");
+  expect(await asA("select amount_paid::int from payments")).toEqual([{ amount_paid: 50 }]);
   await asA("update payments set status = 'paid', paid_on='2027-01-01', amount_paid=amount_due");
   expect(await asA("select * from commission_gaps('2027-01-01','2028-01-01')")).toHaveLength(0);
   expect(await asA("select * from open_renewals('2027-01-01','2028-01-01')")).toHaveLength(0);

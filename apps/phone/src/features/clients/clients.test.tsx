@@ -58,11 +58,12 @@ describe("clients", () => {
     await press("Add client");
     type("Name", " Jane Doe ");
     type("Phone", "98111 22334");
+    type("Customer ID", " TN-001 ");
     type("Email", "jane@example.com");
     await press("Create client");
     expect(sentWith("POST")[0]).toMatchObject({
       table: "clients",
-      body: { name: "Jane Doe", phone: "98111 22334", email: "jane@example.com", notes: null },
+      body: { name: "Jane Doe", customer_id: "TN-001", phone: "98111 22334", email: "jane@example.com", notes: null },
     });
     expect(screen.queryByLabelText("Name")).toBeNull();
     expect(screen.getByText("Jane Doe")).toBeTruthy();

@@ -68,8 +68,10 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
   const [saver] = useState(() => policy && new RecordSaver<SavedPolicy>(policy, POLICY_RULES));
   const [facts, setFacts] = useState(() => factsFrom(initial));
   const [legacyAutomatic, setLegacyAutomatic] = useState(startsAutomatic || (initial.auto_instalments ?? false));
-  const once = isOneOff(insuranceTypes, facts.insurance_type_id);
-  const mode = once ? "once" : policy && !policy.billing_mode && !startsAutomatic ? null : "expiry";
+  const once = policy && policy.insurance_type_id === facts.insurance_type_id
+    ? policy.billing_mode === "once"
+    : isOneOff(insuranceTypes, facts.insurance_type_id);
+  const mode = once ? "once" : policy && !policy.billing_mode && !startsAutomatic && (facts.due_date || !legacyAutomatic) ? null : "expiry";
   const isAutomatic = mode ? once || !!facts.premium.trim() || !!policy?.auto_instalments : legacyAutomatic;
   const [insurer, setInsurer] = useState<InsurerChoice>({ id: initial.insurer_id ?? "" });
   const [addsMissed, setAddsMissed] = useState(false);
@@ -121,6 +123,10 @@ export function PolicyForm({ client, insuranceTypes, insurers = [], policy, star
     if (name === "starts_on" && !once) return { ...before, ...changeStart(before, value) };
     if (name === "insurance_type_id" && isOneOff(insuranceTypes, value) && !before.starts_on) {
       return { ...before, [name]: value, starts_on: today };
+    }
+    if (name === "insurance_type_id" && once && !isOneOff(insuranceTypes, value)) {
+      return { ...before, [name]: value, ...changeStart(before, before.starts_on),
+        frequency: before.frequency === "single" ? "yearly" : before.frequency };
     }
     return { ...before, [name]: value };
   });

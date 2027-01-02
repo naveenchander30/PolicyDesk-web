@@ -105,6 +105,6 @@ describe("moving between screens", () => {
     await goBack();
 
     await press("View policies");
-    expect(screen.getByText("Motor POL-1, premium ₹12,000")).toBeTruthy();
+    expect(screen.getByText("Motor POL-1 · ₹12,000")).toBeTruthy();
   });
 });

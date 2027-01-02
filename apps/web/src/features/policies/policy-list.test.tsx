@@ -97,6 +97,6 @@ describe("PolicyList", () => {
     fill([]);
     await show();
     expect(screen.getByRole("link", { name: "View clients" })).toHaveAttribute("href", "/clients");
-    expect(screen.getByRole("link", { name: "Import your Excel file" })).toHaveAttribute("href", "/import");
+    expect(screen.getByText(/Open a client to add a policy/)).toBeInTheDocument();
   });
 });

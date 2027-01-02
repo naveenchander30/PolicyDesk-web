@@ -18,8 +18,8 @@ const ADDS: Partial<Record<keyof Tabs, { label: string; screen: Form }>> = {
 
 const CHOICES: { title: string; detail: string; screen: Form }[] = [
   { title: "Add client", detail: "a name and a phone number", screen: "ClientCreate" },
-  { title: "Add policy", detail: "for a client you have", screen: "PolicyCreate" },
-  { title: "Record payment", detail: "due, or already paid", screen: "PaymentCreate" },
+  { title: "Add policy", detail: "insurance, tickets, visas or passports", screen: "PolicyCreate" },
+  { title: "Record payment", detail: "full or part payment", screen: "PaymentCreate" },
 ];
 
 type Props = {

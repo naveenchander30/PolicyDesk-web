@@ -3,7 +3,15 @@
 export const TEXTS = {
   months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   amountHelp: "Enter an amount in rupees, like 15000 or 15,000.50.",
+  services: {
+    presets: ["Train ticket", "Darshan ticket", "Visa", "Passport"],
+    schedule: "Payment schedule",
+    customerId: "Customer ID",
+    type: "Service type",
+    company: "Company name"
+  },
   error: {
+    customerIdTaken: "That customer ID already belongs to another client.",
     alreadyPaid: "This payment was already marked as paid.",
     renewedAlready: "This policy was renewed already. Open it to see the policy that follows.",
     thereAlready: "There is already a record like this. Load the page again to see it.",
@@ -91,6 +99,7 @@ export const TEXTS = {
   },
   payment: {
     amountMissing: "Enter the amount that is due.",
+    belowBalance: "Enter less than {amount}, or choose full payment.",
     dueDateMissing: "Enter the day it is due.",
     dateWrong: "This is not a day in the calendar.",
     receivedMissing: "Enter the amount that was received.",
@@ -110,6 +119,8 @@ export const TEXTS = {
     single: "Single premium"
   },
   policy: {
+    serviceDayMissing: "Enter the service date.",
+    expiryMissing: "Enter the expiry date to schedule payments.",
     premiumMissing: "Enter the premium, so that the instalments have an amount.",
     frequencyMissing: "Choose how often the premium is paid.",
     firstDayMissing: "Enter the day the first instalment is due.",

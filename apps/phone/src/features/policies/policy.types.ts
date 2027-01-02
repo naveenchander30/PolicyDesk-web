@@ -14,13 +14,13 @@ export interface Policy {
   /** The first instalment. */
   due_date: string | null;
   last_premium_on: string | null;
-  /** The database creates the payments of this policy, each 60 days before it is due. */
+  /** The database creates the payments according to billing_mode. */
   auto_instalments: boolean;
   /** The agent's own number of days to pay late, in place of the usual one. */
   grace_days: number | null;
   /** Set by the database when a paused policy goes on: the first day that was not asked for. */
   missed_from: string | null;
-  /** Entered in the web app. */
+  /** The company chosen for this policy or service. */
   insurer_id: string | null;
   vehicle_number: string | null;
   /** The policy that this one follows. */
